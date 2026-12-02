@@ -236,7 +236,7 @@ export type FormResponseQuestion = {
 export type FormResponse = {
   id: number;
   title: string;
-  status: "PENDING" | "COMPLETED";
+  status: "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED";
   assignedName: string;
   assignedAt: string;
   completedAt: string;
@@ -244,7 +244,30 @@ export type FormResponse = {
   formResponseQuestions: FormResponseQuestion[]
 };
 
+export type FormResponsePreview = {
+  id: number;
+  title: string;
+  status: "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED";
+  assignedName: string;
+  assignedAt: string;
+  completedAt: string;
+  userID: number;
+};
+
+export type formResponseFilters = { 
+  q: string; 
+  status: "" | "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED"; 
+  sort: "" | "STATUS" | "NAME" | "DATE";
+};
+
 export async function getFormResponse(id: number): Promise<FormResponse> {
   const formResponse = await request<FormResponse>(`/formResponse/${id}`);
   return formResponse;
+}
+
+export async function searchFormResponses(filters: formResponseFilters): Promise<FormResponsePreview[]> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  const { formResponses } = await request<{ formResponses: FormResponsePreview[] }>(`/formResponse?${params}`);
+  return formResponses;
 }

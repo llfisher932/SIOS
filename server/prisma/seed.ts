@@ -92,10 +92,8 @@ await prisma.formResponse.deleteMany()
 console.log("Creating form responses...")
 await prisma.formResponse.createMany({
   data: [
-    {
-      status: "COMPLETED", title: "Dummy Form Res A", userID: 4, assignedName: "Pat Parent"
-    },
-    {status: "COMPLETED", title: "Dummy Form Res B", userID: 4, assignedName: "Pat Parent"},
+    {status: "UNREAD", title: "Dummy Form Res A", userID: 4, assignedName: "Pat Parent"},
+    {status: "CONFIRMED", title: "Dummy Form Res B", userID: 4, assignedName: "Pat Parent"},
     {title: "Incomplete Dummy Form Res", userID: 4, assignedName: "Pat Parent"}
   ]
 })

@@ -5,6 +5,7 @@ import * as formResponseController from "../controllers/formResponse.controller.
 const formResponseRouter = Router();
 
 formResponseRouter.use(requireAuth);
+formResponseRouter.get("/", formResponseController.searchFormResponse)
 formResponseRouter.get("/:id", formResponseController.getFormResponse);
 formResponseRouter.delete("/:id", formResponseController.deleteFormResponse);
 
