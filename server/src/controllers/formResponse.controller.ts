@@ -35,6 +35,20 @@ export async function deleteFormResponse(req: Request, res: Response) {
     }
 }
 
+export async function tagFormResponse(req: Request, res: Response)
+{
+    const id = Number(req.params.id);
+    const { status } = req.body;
+    try{
+        const updatedFormResponse = await formResponseModel.tagFormResponse(id, status)
+        res.status(200).json(updatedFormResponse);
+    }
+    catch(error)
+    {
+        res.status(500).json({error});
+    }
+}
+
 export async function searchFormResponse(req: Request, res: Response) {
   const { q, status, filter } = req.query;
   const result = await formResponseModel.searchFormResponse({

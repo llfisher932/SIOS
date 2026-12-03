@@ -233,10 +233,12 @@ export type FormResponseQuestion = {
   answerText: string;
 }
 
+export type STATUS = "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED"
+
 export type FormResponse = {
   id: number;
   title: string;
-  status: "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED";
+  status: STATUS;
   assignedName: string;
   assignedAt: string;
   completedAt: string;
@@ -247,7 +249,7 @@ export type FormResponse = {
 export type FormResponsePreview = {
   id: number;
   title: string;
-  status: "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED";
+  status: STATUS;
   assignedName: string;
   assignedAt: string;
   completedAt: string;
@@ -256,13 +258,29 @@ export type FormResponsePreview = {
 
 export type formResponseFilters = { 
   q: string; 
-  status: "" | "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED"; 
+  status: "" | STATUS; 
   sort: "" | "STATUS" | "NAME" | "DATE";
 };
 
 export async function getFormResponse(id: number): Promise<FormResponse> {
   const formResponse = await request<FormResponse>(`/formResponse/${id}`);
   return formResponse;
+}
+
+export async function deleteFormResponse(id: number) {
+  return request<FormResponse>(`/formResponse/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function tagFormResponse(id: number, status: STATUS): Promise<FormTemplate> {
+  return request<FormTemplate>(`/formResponse/${id}`, {
+    method: "PATCH",
+    body: "{ \"status\": \""+status+"\" }",
+    headers: {
+      "Content-Type": "application/json",
+    }
+  });
 }
 
 export async function searchFormResponses(filters: formResponseFilters): Promise<FormResponsePreview[]> {

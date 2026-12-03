@@ -68,6 +68,19 @@ export async function deleteFormResponse(id: number) {
     }
 }
 
+export async function tagFormResponse(id: number, status: Status) {
+    const updatedFormResponse = await prisma.formResponse.update(
+        {
+            where: {id},
+            data:{
+                status: status
+            }
+        }
+    );
+    return updatedFormResponse;
+}
+
+
 export async function searchFormResponse(filters: SearchFilters): Promise<{ formResponses: FormResponsePreview[] }> {
     const status = filters.status;
     const sort = filters.sort;
@@ -133,3 +146,4 @@ export async function searchFormResponse(filters: SearchFilters): Promise<{ form
     }
     return { formResponses };
 }
+

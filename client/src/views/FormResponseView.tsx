@@ -1,8 +1,10 @@
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import { Box, IconButton, MenuItem, Paper, Select, Stack, Typography } from "@mui/material";
 import { useAuth } from "../auth/AuthContext";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useEffect, useState } from "react";
-import { getFormResponse, type FormResponse } from "../api/api";
+import { deleteFormResponse, getFormResponse, tagFormResponse, type FormResponse, type STATUS} from "../api/api";
+import DeleteIcon from '@mui/icons-material/Delete';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import LoadState from "../components/LoadState";
 
 const FormResponseView = () => {
@@ -28,6 +30,24 @@ const FormResponseView = () => {
     load();
   }, [id]);
 
+  const deleteResponse = async () => {
+    try {
+      await deleteFormResponse(Number(id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete this response.");
+    }
+  }
+
+  const tagResponse = async (status: STATUS) => {
+    try {
+      await tagFormResponse(Number(id), status);
+      const result = await getFormResponse(Number(id));
+      setResponse(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update status.");
+    }
+  }
+
   if (!response) return (
     <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
       <Box sx={{ maxWidth: 960, mx: "auto" }}>
@@ -41,19 +61,54 @@ const FormResponseView = () => {
   ) 
 
   return (
-    <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
-      <Box sx={{ maxWidth: 960, mx: "auto" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 0.5 }}>
-          <Stack spacing={2}>
-            <Typography variant="h5" component="h1">
-              {response.title}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-              Assigned to <Link to={"/profiles/"+response.userID}>{response.assignedName}</Link> at {new Date(response.assignedAt).toLocaleDateString('en-US')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-              Marked as {response.status}
-            </Typography>
+    <Box component="main"  sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 }, justifyContent:"center" }}>
+      <Box sx={{ width: "100%", maxWidth: 1280, mx: "auto", justifyContent:"center"}}>
+        <Box sx={{ width: "100%", maxWidth: 1280, display: "flex", alignItems: "center", flexWrap: "wrap", mb: 0.5 }}>
+          <Stack spacing={2} sx={{width: "100%", maxWidth: 1280}}>
+            <Stack direction="row" sx={{justifyContent: "space-between"}}>
+              <Stack spacing={2}>
+                <Typography variant="h5" component="h1">
+                  {response.title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                  Assigned to <Link to={"/profiles/"+response.userID}>{response.assignedName}</Link> at {new Date(response.assignedAt).toLocaleDateString('en-US')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                  Marked as {response.status}
+                </Typography>
+              </Stack>
+              <Stack direction="row" sx={{justifyContent: "flex-end"}}>
+                <Select
+                  id="select"
+                  onChange={(e) => tagResponse(e.target.value as STATUS)}
+                  defaultValue={response.status}
+                  size="small"
+                  aria-label="status"
+                  renderValue={() => {
+                    return (
+                      <LocalOfferIcon />
+                    )}}
+                  sx={{
+                    width: "100%"
+                  }}
+                >
+                  <MenuItem value={"URGENT"}>Urgent</MenuItem>
+                  <MenuItem value={"UNREAD"}>Unread</MenuItem>
+                  <MenuItem value={"REVISIT"}>Revisit</MenuItem>
+                  <MenuItem value={"READ"}>Read</MenuItem>
+                  <MenuItem value={"PENDING"}>Pending</MenuItem>
+                  <MenuItem value={"CONFIRMED"}>Confirmed</MenuItem>
+                  <MenuItem value={"DENIED"}>Denied</MenuItem>
+                </Select>
+                <IconButton 
+                  aria-label="delete"
+                  onClick={() => {
+                    deleteResponse()
+                }}>
+                  <DeleteIcon />
+                </IconButton>
+              </Stack>
+            </Stack>
             {response.formResponseQuestions.map((formResponseQuestion, index) => (
               <Paper
                 variant="outlined"

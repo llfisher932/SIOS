@@ -2,7 +2,7 @@ import { Box, Button, ButtonGroup, FormControlLabel, InputAdornment, MenuItem, P
 import { useAuth } from "../auth/AuthContext";
 import { FilterList, Search, AssistantPhoto } from "@mui/icons-material";
 import { useEffect, useState } from "react";
-import { searchFormResponses, type formResponseFilters, type FormResponsePreview } from "../api/api";
+import { searchFormResponses, type formResponseFilters, type FormResponsePreview, type STATUS } from "../api/api";
 import ResponseSearchResult from "../components/formResponse/ResponseSearchResult";
 
 const DEFAULT_FILTERS: formResponseFilters = {q: "", status: "", sort: "STATUS"};
@@ -87,7 +87,7 @@ const FormResponseBrowser = () => {
                 <Select
                   id="select"
                   value={search.status}
-                  onChange={(e) => setSearchKnob("status", e.target.value as "" | "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED" )}
+                  onChange={(e) => setSearchKnob("status", e.target.value as STATUS )}
                   defaultValue=""
                   size="small"
                   sx={{
@@ -102,7 +102,6 @@ const FormResponseBrowser = () => {
                   <MenuItem value={"PENDING"}>Pending</MenuItem>
                   <MenuItem value={"CONFIRMED"}>Confirmed</MenuItem>
                   <MenuItem value={"DENIED"}>Denied</MenuItem>
-                  <MenuItem value={30}>Thirty</MenuItem>
                 </Select>
                 <Box sx={{ display: 'flex', flexDirection: "row", m:1}}>
                   <FilterList sx={{ marginRight:3}}/>
