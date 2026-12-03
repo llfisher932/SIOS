@@ -195,6 +195,7 @@ export type StudentListItem = {
   site: string;
   status: StudentStatus;
   updatedAt: string;
+  attendanceRate: number | null; // last 30 days; null with no classes yet
 };
 
 export type StudentParent = {
@@ -249,7 +250,14 @@ export type StudentInput = {
   parentAccountIds: number[];
 };
 
-export type StudentFilters = { q: string; program: string; site: string; status: "" | StudentStatus };
+// attendance "LOW" keeps only students under the attendance threshold.
+export type StudentFilters = {
+  q: string;
+  program: string;
+  site: string;
+  status: "" | StudentStatus;
+  attendance: "" | "LOW";
+};
 
 export function canManageStudents(account: Account): boolean {
   return account.role === "ADMIN" || account.role === "SUPER_ADMIN";
@@ -293,6 +301,53 @@ export async function updateStudent(id: number, input: StudentInput, allowDuplic
 // Archives the student; a super admin can restore them later.
 export async function deleteStudent(id: number): Promise<void> {
   await request<null>(`/students/${id}`, { method: "DELETE" });
+}
+
+// Attendance:
+
+export type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
+
+export const ATTENDANCE_STATUSES: { value: AttendanceStatus; label: string }[] = [
+  { value: "PRESENT", label: "Present" },
+  { value: "ABSENT", label: "Absent" },
+  { value: "LATE", label: "Late" },
+  { value: "EXCUSED", label: "Excused" },
+];
+
+// Matches the server; students under it are highlighted.
+export const ATTENDANCE_THRESHOLD = 0.75;
+
+export function isLowAttendance(rate: number | null): boolean {
+  return rate !== null && rate < ATTENDANCE_THRESHOLD;
+}
+
+export type RosterEntry = {
+  studentId: number;
+  firstName: string;
+  lastName: string;
+  status: AttendanceStatus | null; // null until marked for this date
+  note: string | null;
+  rate: number | null; // last 30 days
+};
+
+// A class is a program at a site on one day. date is "yyyy-mm-dd".
+export type ClassSelection = { date: string; program: string; site: string };
+
+export type AttendanceEntry = { studentId: number; status: AttendanceStatus; note: string };
+
+export async function getRoster(selection: ClassSelection): Promise<RosterEntry[]> {
+  const params = new URLSearchParams(selection);
+  const { roster } = await request<{ roster: RosterEntry[] }>(`/attendance?${params}`);
+  return roster;
+}
+
+// Returns the refreshed roster with updated rates.
+export async function saveAttendance(selection: ClassSelection, entries: AttendanceEntry[]): Promise<RosterEntry[]> {
+  const { roster } = await request<{ roster: RosterEntry[] }>("/attendance", {
+    method: "PUT",
+    body: JSON.stringify({ ...selection, entries }),
+  });
+  return roster;
 }
 
 // FormTemplates:

@@ -1,6 +1,7 @@
 import prisma from "../db.js";
 import type { Prisma, StudentStatus } from "../generated/prisma/client.js";
 import type { AccountSummary } from "./account.model.js";
+import { ATTENDANCE_THRESHOLD, attendanceRates } from "./attendance.model.js";
 
 export type StudentListItem = {
   id: number;
@@ -12,6 +13,7 @@ export type StudentListItem = {
   site: string;
   status: StudentStatus;
   updatedAt: Date;
+  attendanceRate: number | null; // last 30 days; null with no classes yet
 };
 
 export type StudentParent = {
@@ -49,6 +51,8 @@ export type StudentFilters = {
   program: string | undefined;
   site: string | undefined;
   status: StudentStatus | undefined;
+  // LOW keeps only students under the attendance threshold.
+  attendance: "LOW" | undefined;
 };
 
 export type StudentInput = {
@@ -173,7 +177,16 @@ export async function searchStudents(
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
-  return { ok: true, students };
+
+  const rates = await attendanceRates(students.map((student) => student.id));
+  const withRates = students.map((student) => ({ ...student, attendanceRate: rates.get(student.id) ?? null }));
+  return {
+    ok: true,
+    students:
+      filters.attendance === "LOW"
+        ? withRates.filter((s) => s.attendanceRate !== null && s.attendanceRate < ATTENDANCE_THRESHOLD)
+        : withRates,
+  };
 }
 
 export async function getStudent(

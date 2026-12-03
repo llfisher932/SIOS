@@ -47,7 +47,14 @@ const Layout = () => {
               {/* Parents get their own student view in a later use case. */}
               <NavMenu
                 label="Student Data"
-                items={account.type === "STAFF" ? [{ label: "Student directory", to: "/students" }] : []}
+                items={
+                  account.type === "STAFF"
+                    ? [
+                        { label: "Student directory", to: "/students" },
+                        { label: "Take attendance", to: "/students/attendance" },
+                      ]
+                    : []
+                }
               />
               <NavMenu label="Forms" items={[{ label: "Mange Form Templates", to: "/formTemplates"}]} />
               {canViewOtherProfiles(account) && (

@@ -145,4 +145,65 @@ for (const { linkParent, ...data } of students) {
   console.log(`Seeded student ${data.firstName} ${data.lastName}${linkParent ? " (linked to parent@sios.test)" : ""}`);
 }
 
+// More scholars in Youth MMA at Impact, so that class has a full roster to take attendance for.
+const classmates = [
+  { firstName: "Noah", lastName: "Wilson", dateOfBirth: "2014-01-09", grade: "6th", guardianName: "Erin Wilson" },
+  { firstName: "Ethan", lastName: "Moore", dateOfBirth: "2013-08-30", grade: "7th", guardianName: "Chris Moore" },
+  { firstName: "Sofia", lastName: "Garcia", dateOfBirth: "2014-04-17", grade: "6th", guardianName: "Lucia Garcia" },
+];
+for (const { dateOfBirth, ...rest } of classmates) {
+  const data = {
+    ...rest,
+    dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
+    program: "Youth MMA",
+    site: "Impact",
+    enrollmentDate: new Date("2026-08-15T00:00:00.000Z"),
+    guardianPhone: "5550001111",
+    guardianEmail: `${rest.lastName.toLowerCase()}.family@example.com`,
+  };
+  const existing = await prisma.student.findFirst({
+    where: { firstName: data.firstName, lastName: data.lastName, dateOfBirth: data.dateOfBirth },
+    select: { id: true },
+  });
+  if (existing) await prisma.student.update({ where: { id: existing.id }, data });
+  else await prisma.student.create({ data });
+  console.log(`Seeded student ${data.firstName} ${data.lastName}`);
+}
+
+// Attendance for the last 8 Tuesday/Thursday classes before today, so rates and the
+// low-attendance highlight have data. Noah and Liam fall under the 75% threshold.
+const P = "PRESENT", A = "ABSENT", L = "LATE", E = "EXCUSED";
+const history: { firstName: string; lastName: string; statuses: ("PRESENT" | "ABSENT" | "LATE" | "EXCUSED")[] }[] = [
+  { firstName: "Jordan", lastName: "Smith", statuses: [P, P, L, P, P, A, P, P] },
+  { firstName: "Ava", lastName: "Johnson", statuses: [P, E, P, P, A, P, P, P] },
+  { firstName: "Liam", lastName: "Brown", statuses: [A, P, A, P, A, P, P, A] },
+  { firstName: "Noah", lastName: "Wilson", statuses: [P, A, P, A, P, E, A, P] },
+  { firstName: "Ethan", lastName: "Moore", statuses: [P, P, P, L, P, P, P, P] },
+  { firstName: "Sofia", lastName: "Garcia", statuses: [P, P, P, P, P, P, L, P] },
+];
+const classDays: Date[] = [];
+const day = new Date();
+day.setUTCHours(0, 0, 0, 0);
+while (classDays.length < 8) {
+  day.setUTCDate(day.getUTCDate() - 1);
+  if (day.getUTCDay() === 2 || day.getUTCDay() === 4) classDays.push(new Date(day));
+}
+const staff = await prisma.account.findUniqueOrThrow({ where: { email: "staff@sios.test" } });
+// Oldest first, so each pattern reads left to right in time.
+const oldestFirst = [...classDays].reverse();
+for (const { firstName, lastName, statuses } of history) {
+  const student = await prisma.student.findFirst({ where: { firstName, lastName, archivedAt: null } });
+  if (!student) continue;
+  for (const [i, date] of oldestFirst.entries()) {
+    const status = statuses[i];
+    if (!status) continue;
+    await prisma.attendanceRecord.upsert({
+      where: { studentId_date: { studentId: student.id, date } },
+      update: { status, recordedById: staff.id },
+      create: { studentId: student.id, date, status, recordedById: staff.id },
+    });
+  }
+}
+console.log("Seeded attendance for the last 8 classes");
+
 await prisma.$disconnect();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, IconButton, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
-import { Close, Search } from "@mui/icons-material";
+import { Close, EventAvailable, Search } from "@mui/icons-material";
+import { Link as RouterLink } from "react-router";
 import { toast } from "react-toastify";
 import { canManageStudents, searchStudents, PROGRAMS, SITES } from "../api/api";
 import type { StudentFilters, StudentListItem } from "../api/api";
@@ -10,7 +11,7 @@ import LoadState from "../components/LoadState";
 import ProfileCard from "../components/profile/ProfileCard";
 import StudentResultsTable from "../components/student/StudentResultsTable";
 
-const DEFAULT_FILTERS: StudentFilters = { q: "", program: "", site: "", status: "ACTIVE" };
+const DEFAULT_FILTERS: StudentFilters = { q: "", program: "", site: "", status: "ACTIVE", attendance: "" };
 
 const StudentDirectory = () => {
   const { account } = useAuth();
@@ -51,7 +52,18 @@ const StudentDirectory = () => {
 
   return (
     <PageShell>
-      <ProfileCard title="Students">
+      <ProfileCard
+        title="Students"
+        actions={
+          <Button
+            component={RouterLink}
+            to="/students/attendance"
+            variant="outlined"
+            size="small"
+            startIcon={<EventAvailable />}>
+            Take Attendance
+          </Button>
+        }>
         <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
           Search and filter Team Nitro scholars. Select a student to view their profile, records, attendance, and
           trends.
@@ -124,6 +136,17 @@ const StudentDirectory = () => {
             <MenuItem value="ACTIVE">Active</MenuItem>
             <MenuItem value="INACTIVE">Inactive</MenuItem>
           </TextField>
+          <TextField
+            select
+            size="small"
+            label="Attendance"
+            value={filters.attendance}
+            onChange={(e) => setFilter("attendance", e.target.value as StudentFilters["attendance"])}
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+            sx={{ minWidth: 150 }}>
+            <MenuItem value="">All</MenuItem>
+            <MenuItem value="LOW">Below 75%</MenuItem>
+          </TextField>
           <Button
             variant="outlined"
             size="small"
@@ -152,7 +175,12 @@ const StudentDirectory = () => {
                   No students match your search.
                 </Typography>
               ) : (
-                <StudentResultsTable students={students} canManage={canManage} onDeleted={handleDeleted} />
+                <>
+                  <StudentResultsTable students={students} canManage={canManage} onDeleted={handleDeleted} />
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
+                    Rows highlighted in red are below the 75% attendance threshold (last 30 days).
+                  </Typography>
+                </>
               )}
             </>
           )}

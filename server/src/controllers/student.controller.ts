@@ -116,12 +116,13 @@ function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | {
 }
 
 export async function searchStudents(req: Request, res: Response) {
-  const { q, program, site, status } = req.query;
+  const { q, program, site, status, attendance } = req.query;
   const result = await studentModel.searchStudents(currentAccount(res), {
     q: typeof q === "string" ? q : undefined,
     program: typeof program === "string" && program ? program : undefined,
     site: typeof site === "string" && site ? site : undefined,
     status: pick(status, STATUSES),
+    attendance: pick(attendance, ["LOW"] as const),
   });
   if (!result.ok) return sendDenied(res, result.reason);
   res.json({ students: result.students });

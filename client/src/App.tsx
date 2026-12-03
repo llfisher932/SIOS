@@ -14,6 +14,7 @@ import FormTemplateManager from "./views/FormTemplateManager";
 import StudentDirectory from "./views/StudentDirectory";
 import StudentDetail from "./views/StudentDetail";
 import StudentForm from "./views/StudentForm";
+import TakeAttendance from "./views/TakeAttendance";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
               <Route path="/profiles/:id" element={<ProfileDetail />} />
 
               <Route path="/students" element={<StudentDirectory />} />
+              <Route path="/students/attendance" element={<TakeAttendance />} />
               <Route path="/students/:id" element={<StudentDetail />} />
               <Route path="/students/:id/edit" element={<StudentForm />} />
 

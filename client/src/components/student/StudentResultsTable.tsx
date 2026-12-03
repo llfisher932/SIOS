@@ -10,9 +10,10 @@ import {
   Typography,
 } from "@mui/material";
 import { Link as RouterLink } from "react-router";
-import { displayStudentId, studentAge } from "../../api/api";
+import { displayStudentId, isLowAttendance, studentAge } from "../../api/api";
 import type { StudentListItem } from "../../api/api";
 import StudentStatusChip from "./StudentStatusChip";
+import AttendanceRateChip from "./AttendanceRateChip";
 import DeleteStudent from "./DeleteStudent";
 
 // canManage adds the admin actions: Edit and the delete icon.
@@ -33,6 +34,7 @@ const StudentResultsTable = ({
           <TableCell>Student ID</TableCell>
           <TableCell>Program</TableCell>
           <TableCell>Age / Grade</TableCell>
+          <TableCell>Attendance</TableCell>
           <TableCell>Status</TableCell>
           <TableCell>Last Update</TableCell>
           <TableCell />
@@ -40,7 +42,10 @@ const StudentResultsTable = ({
       </TableHead>
       <TableBody>
         {students.map((student) => (
-          <TableRow key={student.id} hover>
+          <TableRow
+            key={student.id}
+            hover
+            sx={isLowAttendance(student.attendanceRate) ? { bgcolor: "rgba(211, 47, 47, 0.06)" } : undefined}>
             <TableCell>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 {student.firstName} {student.lastName}
@@ -52,6 +57,9 @@ const StudentResultsTable = ({
             </TableCell>
             <TableCell>
               {studentAge(student.dateOfBirth)} / {student.grade ?? "—"}
+            </TableCell>
+            <TableCell>
+              <AttendanceRateChip rate={student.attendanceRate} />
             </TableCell>
             <TableCell>
               <StudentStatusChip status={student.status} />
