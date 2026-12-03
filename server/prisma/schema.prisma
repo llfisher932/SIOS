@@ -152,6 +152,8 @@ model FormTemplateAnswer {
   answerText           String
 
   @@map("form_template_answers")
+}
+
 model FormResponse {
   id           Int                @id @default(autoincrement())
   title        String
