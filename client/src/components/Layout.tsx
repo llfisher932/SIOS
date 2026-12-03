@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AppBar, Box, Button, Divider, ListItemIcon, Menu, MenuItem, Toolbar, Typography } from "@mui/material";
 import { AccountCircle, ExpandMore, Logout, Person } from "@mui/icons-material";
 import { toast } from "react-toastify";
-import { Outlet, useNavigate } from "react-router";
+import { Link as RouterLink, Outlet, useNavigate } from "react-router";
 import BrandMark from "./BrandMark";
 import NavMenu from "./NavMenu";
 import { brand } from "../theme";
@@ -29,10 +29,25 @@ const Layout = () => {
     <div className="App">
       <AppBar position="static" elevation={0} sx={{ bgcolor: brand.black, borderBottom: `3px solid ${brand.red}` }}>
         <Toolbar sx={{ gap: 1.5, minHeight: { xs: 56 } }}>
-          <BrandMark onDark />
-          <Typography component="span" sx={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "0.04em" }}>
-            SIOS
-          </Typography>
+          {/* Logo and name go home. Signed out, /home sends you to sign in. */}
+          <Box
+            component={RouterLink}
+            to="/home"
+            aria-label="SIOS home"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              color: "inherit",
+              textDecoration: "none",
+              borderRadius: 1,
+              "&:focus-visible": { outline: "2px solid", outlineOffset: 4 },
+            }}>
+            <BrandMark onDark />
+            <Typography component="span" sx={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "0.04em" }}>
+              SIOS
+            </Typography>
+          </Box>
           <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.2)", my: 2 }} />
           <Typography
             component="span"
