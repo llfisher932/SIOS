@@ -2,8 +2,15 @@ import { useEffect, useState } from "react";
 import { Link } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { Link as RouterLink, useParams } from "react-router";
-import { getMyProfile, getProfile, updateMyParentProfile } from "../api/api";
-import type { ParentProfile, StaffProfile } from "../api/api";
+import {
+  addMyContact,
+  getMyProfile,
+  getProfile,
+  removeMyContact,
+  updateMyContact,
+  updateMyParentProfile,
+} from "../api/api";
+import type { Contact, ParentProfile, StaffProfile } from "../api/api";
 import { useAuth } from "../auth/AuthContext";
 import PageShell from "../components/PageShell";
 import LoadState from "../components/LoadState";
@@ -11,6 +18,8 @@ import ParentProfileCard from "../components/profile/ParentProfileCard";
 import StaffProfileCard from "../components/profile/StaffProfileCard";
 import DeactivateProfile from "../components/profile/DeactivateProfile";
 import EditParentProfile from "../components/profile/EditParentProfile";
+import ContactFormDialog from "../components/profile/ContactFormDialog";
+import RemoveContact from "../components/profile/RemoveContact";
 
 // /profile shows your own; /profiles/:id shows someone else's. The server decides what's visible.
 const ProfileDetail = () => {
@@ -79,7 +88,24 @@ const ProfileDetail = () => {
       ) : profile.kind === "STAFF" ? (
         <StaffProfileCard profile={profile} title={title(profile)} actions={actions} />
       ) : (
-        <ParentProfileCard profile={profile} title={title(profile)} actions={actions} />
+        <ParentProfileCard
+          profile={profile}
+          title={title(profile)}
+          actions={actions}
+          {...(canEditOwn && {
+            contactActions: (contact: Contact) => (
+              <>
+                <ContactFormDialog
+                  contact={contact}
+                  save={(changes) => updateMyContact(contact.id, changes)}
+                  onSaved={setProfile}
+                />
+                <RemoveContact contact={contact} remove={() => removeMyContact(contact.id)} onRemoved={setProfile} />
+              </>
+            ),
+            addContact: <ContactFormDialog save={addMyContact} onSaved={setProfile} />,
+          })}
+        />
       )}
     </PageShell>
   );

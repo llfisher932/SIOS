@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Box, Divider, Paper, Typography } from "@mui/material";
-import type { ParentProfile } from "../../api/api";
+import type { Contact, ParentProfile } from "../../api/api";
 import ProfileCard from "./ProfileCard";
 import ProfileField from "./ProfileField";
 import StatusChip from "./StatusChip";
@@ -8,14 +8,19 @@ import ContactList from "./ContactList";
 import PhoneNumber from "./PhoneNumber";
 
 // Address and status only render when the server sent them.
+// contactActions and addContact are only passed when the viewer may edit contacts.
 const ParentProfileCard = ({
   profile,
   title,
   actions,
+  contactActions,
+  addContact,
 }: {
   profile: ParentProfile;
   title: string;
   actions?: ReactNode;
+  contactActions?: (contact: Contact) => ReactNode;
+  addContact?: ReactNode;
 }) => (
   <>
     <ProfileCard title={title} actions={actions}>
@@ -41,7 +46,8 @@ const ParentProfileCard = ({
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         Emergency contacts and the people allowed to pick up students.
       </Typography>
-      <ContactList contacts={profile.contacts} />
+      <ContactList contacts={profile.contacts} actions={contactActions} />
+      {addContact && <Box sx={{ mt: 2 }}>{addContact}</Box>}
     </ProfileCard>
 
     {/* Replaced once student records exist. */}
