@@ -229,6 +229,13 @@ export async function linkStudent(accountId: number, studentId: number): Promise
   return profile;
 }
 
+export async function unlinkStudent(accountId: number, studentId: number): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/${accountId}/students/${studentId}`, {
+    method: "DELETE",
+  });
+  return profile;
+}
+
 export async function deactivateProfile(accountId: number): Promise<ParentProfile | StaffProfile> {
   const { profile } = await request<{ profile: ParentProfile | StaffProfile }>(`/profiles/${accountId}/deactivate`, {
     method: "POST",

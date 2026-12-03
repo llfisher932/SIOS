@@ -71,7 +71,7 @@ const Layout = () => {
                     : []
                 }
               />
-              <NavMenu label="Forms" items={[{ label: "Form Responses", to: "/formdata" }, { label: "Mange Form Templates", to: "/formTemplates"}]} />
+              <NavMenu label="Forms" items={[{ label: "Form Responses", to: "/formdata" }, { label: "Manage Form Templates", to: "/formTemplates"}]} />
               {canViewOtherProfiles(account) && (
                 <NavMenu label="Profile Management" items={[{ label: "Profile search", to: "/profiles" }]} />
               )}

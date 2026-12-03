@@ -11,6 +11,7 @@ const DENIED = {
   CONTACT_NOT_FOUND: { status: 404, error: "That contact wasn't found." },
   STUDENT_NOT_FOUND: { status: 404, error: "That student wasn't found." },
   PARENT_INACTIVE: { status: 409, error: "This profile is deactivated, so students can't be linked to it." },
+  NOT_LINKED: { status: 404, error: "That student isn't linked to this profile." },
 } as const;
 
 // Ids must be positive integers; anything else is treated as not found.
@@ -147,7 +148,17 @@ export async function linkStudent(req: Request, res: Response) {
   res.json({ profile: result.profile });
 }
 
-// Responds with the updated profile so the page can show the new status.
+export async function unlinkStudent(req: Request, res: Response) {
+  const accountId = parseId(req);
+  if (!accountId) return sendDenied(res, "NOT_FOUND");
+  const studentId = parsePositiveInt(req.params.studentId);
+  if (!studentId) return sendDenied(res, "NOT_LINKED");
+
+  const result = await profileModel.unlinkStudent(currentAccount(res), accountId, studentId);
+  if (!result.ok) return sendDenied(res, result.reason);
+  res.json({ profile: result.profile });
+}
+
 export async function deactivateProfile(req: Request, res: Response) {
   const accountId = parseId(req);
   if (!accountId) return sendDenied(res, "NOT_FOUND");

@@ -561,3 +561,23 @@ export async function linkStudent(
   const profile = await findParentProfile(accountId, "SUPER_ADMIN");
   return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }
+
+export async function unlinkStudent(
+  viewer: AccountSummary,
+  accountId: number,
+  studentId: number,
+): Promise<
+  | { ok: true; profile: ParentProfileView }
+  | { ok: false; reason: "NOT_LINKED" }
+  | Denied
+> {
+  if (!canLinkStudents(viewer)) return { ok: false, reason: "FORBIDDEN" };
+
+  const { count } = await prisma.studentParentLink.deleteMany({
+    where: { studentId, parentAccountId: accountId },
+  });
+  if (!count) return { ok: false, reason: "NOT_LINKED" };
+
+  const profile = await findParentProfile(accountId, "SUPER_ADMIN");
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
+}
