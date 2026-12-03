@@ -12,6 +12,8 @@ router.patch("/me/contacts/:contactId", profileController.updateOwnContact);
 router.delete("/me/contacts/:contactId", profileController.removeOwnContact);
 router.get("/", profileController.searchProfiles);
 router.get("/:id", profileController.getProfile);
+router.post("/:id/students", profileController.linkStudent);
+router.delete("/:id/students/:studentId", profileController.unlinkStudent);
 router.post("/:id/deactivate", profileController.deactivateProfile);
 
 export default router;

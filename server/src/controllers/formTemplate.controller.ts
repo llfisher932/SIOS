@@ -5,7 +5,6 @@ export async function getFormTemplateData(req: Request, res: Response)
 {
     const id = Number(req.params.id);
     try{
-        //Include questions and answers
         const formTemplateData = await formTemplateModel.getFormTemplateData(id)
         res.status(200).json(formTemplateData);
         if (!formTemplateData) {
@@ -45,9 +44,6 @@ export async function setFormTemplateData(req: Request, res: Response)
     }
 }
 
-//export async function setFormTemplateQuestion(req: Request, res: Response)
-//export async function setFormTemplateAnswer(req: Request, res: Response)
-
 export async function createFormTemplate(req: Request, res: Response)
 {
     try{
@@ -59,9 +55,6 @@ export async function createFormTemplate(req: Request, res: Response)
         res.status(500).json({error});
     }
 }
-
-//export async function createFormTemplateQuestion(req: Request, res: Response)
-//export async function createFormTemplateAnswer(req: Request, res: Response)
 
 export async function deleteFormTemplate(req: Request, res: Response)
 {
@@ -75,6 +68,3 @@ export async function deleteFormTemplate(req: Request, res: Response)
         res.status(500).json({error});
     }
 }
-
-//export async function deleteFormTemplateQuestion(req: Request, res: Response)
-//export async function deleteFormTemplateAnswer(req: Request, res: Response)

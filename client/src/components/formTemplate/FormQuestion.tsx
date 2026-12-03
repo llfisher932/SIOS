@@ -25,7 +25,6 @@ interface FormQuestionProps {
     ) => void;
 }
 
-//property of index + question text
 const FormQuestion = (
     {   question,
         questionIndex,

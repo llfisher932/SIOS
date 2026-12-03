@@ -14,6 +14,7 @@ export type StudentListItem = {
   status: StudentStatus;
   updatedAt: Date;
   attendanceRate: number | null; // last 30 days; null with no classes yet
+  parents: Omit<StudentParent, "email">[];
 };
 
 export type StudentParent = {
@@ -127,9 +128,14 @@ export function canViewStudents(viewer: AccountSummary): boolean {
   return viewer.type === "STAFF";
 }
 
-// Editing and deleting students is admin work.
 export function canManageStudents(viewer: AccountSummary): boolean {
   return viewer.role === "ADMIN" || viewer.role === "SUPER_ADMIN";
+}
+
+// Linking lets the parent see the student's data, so only super admins change links,
+// whether from the student's edit form or the parent's profile.
+export function canLinkStudents(viewer: AccountSummary): boolean {
+  return viewer.role === "SUPER_ADMIN";
 }
 
 // "S-00042" or a plain number finds that student id; other terms match first or last name.
@@ -165,12 +171,20 @@ export async function searchStudents(
       site: true,
       status: true,
       updatedAt: true,
+      parents: {
+        select: { parentProfile: { select: { accountId: true, firstName: true, lastName: true } } },
+        orderBy: { createdAt: "asc" },
+      },
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 
   const rates = await attendanceRates(students.map((student) => student.id));
-  const withRates = students.map((student) => ({ ...student, attendanceRate: rates.get(student.id) ?? null }));
+  const withRates = students.map(({ parents, ...student }) => ({
+    ...student,
+    parents: parents.map((link) => link.parentProfile),
+    attendanceRate: rates.get(student.id) ?? null,
+  }));
   return {
     ok: true,
     students:
@@ -226,7 +240,9 @@ export async function updateStudent(
 
   const existing = await prisma.student.findUnique({ where: { id }, select: { archivedAt: true } });
   if (!existing || existing.archivedAt) return { ok: false, reason: "NOT_FOUND" };
-  if (!(await validParentIds(input.parentAccountIds))) return { ok: false, reason: "BAD_PARENT" };
+  // Anyone else's save leaves the links as they are.
+  const linking = canLinkStudents(viewer);
+  if (linking && !(await validParentIds(input.parentAccountIds))) return { ok: false, reason: "BAD_PARENT" };
   if (!allowDuplicate && (await findDuplicate(input, id))) return { ok: false, reason: "DUPLICATE" };
 
   const { parentAccountIds, ...data } = input;
@@ -234,13 +250,15 @@ export async function updateStudent(
     where: { id },
     data: {
       ...data,
-      parents: {
-        deleteMany: { parentAccountId: { notIn: parentAccountIds } },
-        connectOrCreate: parentAccountIds.map((parentAccountId) => ({
-          where: { studentId_parentAccountId: { studentId: id, parentAccountId } },
-          create: { parentAccountId },
-        })),
-      },
+      ...(linking && {
+        parents: {
+          deleteMany: { parentAccountId: { notIn: parentAccountIds } },
+          connectOrCreate: parentAccountIds.map((parentAccountId) => ({
+            where: { studentId_parentAccountId: { studentId: id, parentAccountId } },
+            create: { parentAccountId },
+          })),
+        },
+      }),
     },
     select: studentSelect,
   });

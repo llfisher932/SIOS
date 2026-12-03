@@ -125,6 +125,17 @@ export type ParentProfile = {
   address?: string | null;
   status?: AccountStatus;
   contacts: Contact[];
+  students: LinkedStudent[];
+};
+
+export type LinkedStudent = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  grade: string | null;
+  program: string;
+  site: string;
+  status: StudentStatus;
 };
 
 export type StaffProfile = {
@@ -171,7 +182,6 @@ export async function getProfile(accountId: number): Promise<ParentProfile | Sta
   return profile;
 }
 
-// Permanent. Returns the updated profile.
 export type ParentProfileChanges = { email: string; phone: string; address: string };
 
 export async function updateMyParentProfile(changes: ParentProfileChanges): Promise<ParentProfile> {
@@ -208,14 +218,27 @@ export async function removeMyContact(contactId: number): Promise<ParentProfile>
   return profile;
 }
 
+export async function linkStudent(accountId: number, studentId: number): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/${accountId}/students`, {
+    method: "POST",
+    body: JSON.stringify({ studentId }),
+  });
+  return profile;
+}
+
+export async function unlinkStudent(accountId: number, studentId: number): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/${accountId}/students/${studentId}`, {
+    method: "DELETE",
+  });
+  return profile;
+}
+
 export async function deactivateProfile(accountId: number): Promise<ParentProfile | StaffProfile> {
   const { profile } = await request<{ profile: ParentProfile | StaffProfile }>(`/profiles/${accountId}/deactivate`, {
     method: "POST",
   });
   return profile;
 }
-
-// Students:
 
 export type StudentStatus = "ACTIVE" | "INACTIVE";
 
@@ -237,6 +260,7 @@ export type StudentListItem = {
   status: StudentStatus;
   updatedAt: string;
   attendanceRate: number | null; // last 30 days; null with no classes yet
+  parents: Omit<StudentParent, "email">[];
 };
 
 export type StudentParent = {
@@ -298,6 +322,10 @@ export function canManageStudents(account: Account): boolean {
   return account.role === "ADMIN" || account.role === "SUPER_ADMIN";
 }
 
+export function canLinkStudents(account: Account): boolean {
+  return account.role === "SUPER_ADMIN";
+}
+
 // "S-00042" — the Student ID shown everywhere in the UI.
 export function displayStudentId(id: number): string {
   return `S-${String(id).padStart(5, "0")}`;
@@ -338,8 +366,6 @@ export async function deleteStudent(id: number): Promise<void> {
   await request<null>(`/students/${id}`, { method: "DELETE" });
 }
 
-// Attendance:
-
 export type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
 
 export const ATTENDANCE_STATUSES: { value: AttendanceStatus; label: string }[] = [
@@ -376,7 +402,6 @@ export async function getRoster(selection: ClassSelection): Promise<RosterEntry[
   return roster;
 }
 
-// Returns the refreshed roster with updated rates.
 export async function saveAttendance(selection: ClassSelection, entries: AttendanceEntry[]): Promise<RosterEntry[]> {
   const { roster } = await request<{ roster: RosterEntry[] }>("/attendance", {
     method: "PUT",
@@ -424,8 +449,6 @@ export async function deleteFormTemplate(id: number) {
     method: "DELETE",
   });
 }
-
-// Form Responses
 
 export type FormResponseQuestion = {
   id: number;

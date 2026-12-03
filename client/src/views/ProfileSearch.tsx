@@ -26,7 +26,6 @@ const ProfileSearch = () => {
 
   useEffect(() => {
     let ignore = false;
-    // Wait for typing to pause before searching.
     const timer = setTimeout(async () => {
       try {
         const result = await searchProfiles(filters);
@@ -46,12 +45,6 @@ const ProfileSearch = () => {
   return (
     <PageShell>
       <ProfileCard title="Profile search">
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
-          {superAdmin
-            ? "Search parent and staff profiles by name or email."
-            : "Search parent profiles by name or email."}
-        </Typography>
-
         <TextField
           fullWidth
           placeholder="Search by name or email"

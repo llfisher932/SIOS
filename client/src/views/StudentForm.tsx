@@ -17,10 +17,12 @@ import {
 } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { Link as RouterLink, useNavigate, useParams } from "react-router";
+import { useAuth } from "../auth/AuthContext";
 import { toast } from "react-toastify";
 import {
   ApiError,
   getStudent,
+  canLinkStudents,
   searchProfiles,
   updateStudent,
   GENDERS,
@@ -71,7 +73,9 @@ const StudentForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
 
-  // The parent picker searches approved parent accounts by name or email.
+  // Only super admins see the picker; anyone else's save leaves the links alone.
+  const { account } = useAuth();
+  const canLink = account !== null && canLinkStudents(account);
   const [parentQuery, setParentQuery] = useState("");
   const [parentOptions, setParentOptions] = useState<ParentOption[]>([]);
   const [linkedParents, setLinkedParents] = useState<ParentOption[]>([]);
@@ -116,8 +120,8 @@ const StudentForm = () => {
   }, [id]);
 
   useEffect(() => {
+    if (!canLink) return;
     let ignore = false;
-    // Wait for typing to pause before searching parent accounts.
     const timer = setTimeout(async () => {
       try {
         const profiles = await searchProfiles({ q: parentQuery, type: "PARENT", status: "ACTIVE" });
@@ -130,7 +134,7 @@ const StudentForm = () => {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [parentQuery]);
+  }, [canLink, parentQuery]);
 
   if (!input) {
     return (
@@ -210,10 +214,6 @@ const StudentForm = () => {
       </Link>
 
       <ProfileCard title="Edit Student">
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 1 }}>
-          Fields marked * are required. Linking a parent account approves that parent to view this student's data.
-        </Typography>
-
         {section("Student Information")}
         <Box sx={row}>
           <TextField label="First name" required {...field("firstName")} />
@@ -280,26 +280,28 @@ const StudentForm = () => {
           <TextField label="Relationship" placeholder="e.g. Aunt" {...field("emergencyContactRelationship")} />
         </Box>
 
-        {section("Linked Parent Accounts")}
-        <Autocomplete
-          multiple
-          options={parentOptions}
-          value={linkedParents}
-          onChange={(_e, value) => setParents(value)}
-          inputValue={parentQuery}
-          onInputChange={(_e, value) => setParentQuery(value)}
-          isOptionEqualToValue={(option, value) => option.accountId === value.accountId}
-          filterOptions={(options) => options.filter((o) => !linkedParents.some((l) => l.accountId === o.accountId))}
-          disabled={submitting}
-          renderValue={(selected, getItemProps) =>
-            selected.map((option, index) => (
-              <Chip label={option.label} size="small" {...getItemProps({ index })} key={option.accountId} />
-            ))
-          }
-          renderInput={(params) => (
-            <TextField {...params} placeholder="Search approved parent accounts by name or email" />
-          )}
-        />
+        {canLink && section("Linked Parent Accounts")}
+        {canLink && (
+          <Autocomplete
+            multiple
+            options={parentOptions}
+            value={linkedParents}
+            onChange={(_e, value) => setParents(value)}
+            inputValue={parentQuery}
+            onInputChange={(_e, value) => setParentQuery(value)}
+            isOptionEqualToValue={(option, value) => option.accountId === value.accountId}
+            filterOptions={(options) => options.filter((o) => !linkedParents.some((l) => l.accountId === o.accountId))}
+            disabled={submitting}
+            renderValue={(selected, getItemProps) =>
+              selected.map((option, index) => (
+                <Chip label={option.label} size="small" {...getItemProps({ index })} key={option.accountId} />
+              ))
+            }
+            renderInput={(params) => (
+              <TextField {...params} placeholder="Search approved parent accounts by name or email" />
+            )}
+          />
+        )}
 
         {section("Additional Information")}
         <TextField

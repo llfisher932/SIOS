@@ -5,7 +5,6 @@ import type { ParentProfile, ParentProfileChanges } from "../../api/api";
 import FormDialog from "../FormDialog";
 import { formatPhone } from "./PhoneNumber";
 
-// The page supplies save, so the same form works wherever a parent profile can be edited.
 type Props = {
   profile: ParentProfile;
   save: (changes: ParentProfileChanges) => Promise<ParentProfile>;
@@ -14,14 +13,12 @@ type Props = {
 
 type FieldErrors = Partial<Record<keyof ParentProfileChanges, string>>;
 
-// Starts the form from what's on file.
 const formFrom = (profile: ParentProfile): ParentProfileChanges => ({
   email: profile.email,
   phone: formatPhone(profile.phone ?? ""),
   address: profile.address ?? "",
 });
 
-// Header button plus its form. The server validates every field.
 const EditParentProfile = ({ profile, save, onSaved }: Props) => {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => formFrom(profile));

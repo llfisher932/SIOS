@@ -12,7 +12,6 @@ type Props = {
   onConfirm: () => Promise<void>;
 };
 
-// Are-you-sure prompt for a destructive action.
 const ConfirmDialog = ({ open, onClose, title, message, confirmLabel, workingLabel, onConfirm }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);

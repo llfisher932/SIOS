@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link } from "@mui/material";
+import { Button, Link } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { Link as RouterLink, useParams } from "react-router";
 import {
   addMyContact,
+  canLinkStudents,
   getMyProfile,
   getProfile,
+  linkStudent,
   removeMyContact,
+  unlinkStudent,
   updateMyContact,
   updateMyParentProfile,
 } from "../api/api";
-import type { Contact, ParentProfile, StaffProfile } from "../api/api";
+import type { Contact, LinkedStudent, ParentProfile, StaffProfile } from "../api/api";
 import { useAuth } from "../auth/AuthContext";
 import PageShell from "../components/PageShell";
 import LoadState from "../components/LoadState";
@@ -20,6 +23,8 @@ import DeactivateProfile from "../components/profile/DeactivateProfile";
 import EditParentProfile from "../components/profile/EditParentProfile";
 import ContactFormDialog from "../components/profile/ContactFormDialog";
 import RemoveContact from "../components/profile/RemoveContact";
+import LinkStudentDialog from "../components/profile/LinkStudentDialog";
+import UnlinkStudent from "../components/profile/UnlinkStudent";
 
 // /profile shows your own; /profiles/:id shows someone else's. The server decides what's visible.
 const ProfileDetail = () => {
@@ -71,6 +76,9 @@ const ProfileDetail = () => {
     canEditOwn && <EditParentProfile profile={profile} save={updateMyParentProfile} onSaved={savedOwnProfile} />
   );
 
+  const canManageLinks = !!id && account !== null && canLinkStudents(account) && profile?.kind === "PARENT";
+  const canLink = canManageLinks && profile.status !== "INACTIVE";
+
   return (
     <PageShell>
       {id && (
@@ -104,6 +112,33 @@ const ProfileDetail = () => {
               </>
             ),
             addContact: <ContactFormDialog save={addMyContact} onSaved={setProfile} />,
+          })}
+          {...(id && {
+            // Only staff open other people's profiles, and staff can view student pages.
+            studentActions: (student: LinkedStudent) => (
+              <>
+                <Button component={RouterLink} to={`/students/${student.id}`} variant="outlined" size="small">
+                  More Info
+                </Button>
+                {canManageLinks && (
+                  <UnlinkStudent
+                    student={student}
+                    parent={profile}
+                    unlink={() => unlinkStudent(profile.accountId, student.id)}
+                    onUnlinked={setProfile}
+                  />
+                )}
+              </>
+            ),
+          })}
+          {...(canLink && {
+            linkStudent: (
+              <LinkStudentDialog
+                profile={profile}
+                link={(studentId) => linkStudent(profile.accountId, studentId)}
+                onLinked={setProfile}
+              />
+            ),
           })}
         />
       )}

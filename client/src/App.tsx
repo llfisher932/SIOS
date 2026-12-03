@@ -24,12 +24,10 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            {/* Public */}
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<Forgotpass />} />
             <Route path="/reset-password" element={<Forgotpassreset />} />
 
-            {/* Signed-in only */}
             <Route element={<RequireAuth />}>
               <Route path="/home" element={<Home />} />
               <Route path="/profile" element={<ProfileDetail />} />

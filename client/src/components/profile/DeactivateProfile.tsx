@@ -9,7 +9,7 @@ type Props = {
   onDeactivated: (profile: ParentProfile | StaffProfile) => void;
 };
 
-// Header button plus its confirmation. Super admins only, never on their own profile; the server enforces both.
+// Super admins only, never on their own profile; the server enforces both.
 const DeactivateProfile = ({ profile, onDeactivated }: Props) => {
   const [open, setOpen] = useState(false);
 
