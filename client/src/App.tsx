@@ -14,7 +14,6 @@ import FormTemplateManager from "./views/FormTemplateManager";
 import StudentDirectory from "./views/StudentDirectory";
 import StudentDetail from "./views/StudentDetail";
 import StudentForm from "./views/StudentForm";
-import { STUDENT_CREATION_ENABLED } from "./api/api";
 
 function App() {
   return (
@@ -35,10 +34,6 @@ function App() {
               <Route path="/profiles/:id" element={<ProfileDetail />} />
 
               <Route path="/students" element={<StudentDirectory />} />
-              <Route
-                path="/students/new"
-                element={STUDENT_CREATION_ENABLED ? <StudentForm /> : <Navigate to="/students" replace />}
-              />
               <Route path="/students/:id" element={<StudentDetail />} />
               <Route path="/students/:id/edit" element={<StudentForm />} />
 

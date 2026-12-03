@@ -136,19 +136,6 @@ export async function getStudent(req: Request, res: Response) {
   res.json({ student: result.student });
 }
 
-export async function createStudent(req: Request, res: Response) {
-  const parsed = parseStudentInput(req.body);
-  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
-
-  const result = await studentModel.createStudent(
-    currentAccount(res),
-    parsed.input,
-    req.body?.allowDuplicate === true,
-  );
-  if (!result.ok) return sendDenied(res, result.reason);
-  res.status(201).json({ student: result.student });
-}
-
 export async function updateStudent(req: Request, res: Response) {
   const id = parseId(req);
   if (!id) return sendDenied(res, "NOT_FOUND");

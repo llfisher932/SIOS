@@ -178,10 +178,6 @@ export async function deactivateProfile(accountId: number): Promise<ParentProfil
 
 export type StudentStatus = "ACTIVE" | "INACTIVE";
 
-// On hold until the client confirms they want students created in SIOS.
-// Flip to true here and in server/src/router/student.router.ts to turn it back on.
-export const STUDENT_CREATION_ENABLED = false;
-
 // Programs and sites Team Nitro runs today. The server stores plain strings,
 // so changing these lists doesn't break existing students.
 export const PROGRAMS = ["Youth MMA", "Little Ninjas", "Teen Mentoring"] as const;
@@ -284,16 +280,8 @@ export async function getStudent(id: number): Promise<Student> {
   return student;
 }
 
-// A 409 means a student with the same name and date of birth exists;
+// A 409 means another student has the same name and date of birth;
 // pass allowDuplicate after the admin confirms (see use case 3.4.2).
-export async function createStudent(input: StudentInput, allowDuplicate = false): Promise<Student> {
-  const { student } = await request<{ student: Student }>("/students", {
-    method: "POST",
-    body: JSON.stringify({ ...input, allowDuplicate }),
-  });
-  return student;
-}
-
 export async function updateStudent(id: number, input: StudentInput, allowDuplicate = false): Promise<Student> {
   const { student } = await request<{ student: Student }>(`/students/${id}`, {
     method: "PUT",

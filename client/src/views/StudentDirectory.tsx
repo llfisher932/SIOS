@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, IconButton, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
-import { Add, Close, Search } from "@mui/icons-material";
-import { Link as RouterLink } from "react-router";
+import { Close, Search } from "@mui/icons-material";
 import { toast } from "react-toastify";
-import { canManageStudents, searchStudents, PROGRAMS, SITES, STUDENT_CREATION_ENABLED } from "../api/api";
+import { canManageStudents, searchStudents, PROGRAMS, SITES } from "../api/api";
 import type { StudentFilters, StudentListItem } from "../api/api";
 import { useAuth } from "../auth/AuthContext";
 import PageShell from "../components/PageShell";
@@ -50,15 +49,9 @@ const StudentDirectory = () => {
     toast.success("Student deleted.");
   };
 
-  const actions = canManage && STUDENT_CREATION_ENABLED && (
-    <Button component={RouterLink} to="/students/new" variant="contained" size="small" startIcon={<Add />}>
-      Add Student
-    </Button>
-  );
-
   return (
     <PageShell>
-      <ProfileCard title="Students" actions={actions}>
+      <ProfileCard title="Students">
         <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
           Search and filter Team Nitro scholars. Select a student to view their profile, records, attendance, and
           trends.

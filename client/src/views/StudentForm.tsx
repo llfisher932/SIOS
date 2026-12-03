@@ -20,7 +20,6 @@ import { Link as RouterLink, useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import {
   ApiError,
-  createStudent,
   getStudent,
   searchProfiles,
   updateStudent,
@@ -33,27 +32,6 @@ import type { ProfileListItem, StudentInput } from "../api/api";
 import PageShell from "../components/PageShell";
 import LoadState from "../components/LoadState";
 import ProfileCard from "../components/profile/ProfileCard";
-
-const EMPTY_INPUT: StudentInput = {
-  firstName: "",
-  lastName: "",
-  dateOfBirth: "",
-  gender: "",
-  school: "",
-  grade: "",
-  program: "",
-  site: "",
-  enrollmentDate: "",
-  status: "ACTIVE",
-  guardianName: "",
-  guardianPhone: "",
-  guardianEmail: "",
-  emergencyContactName: "",
-  emergencyContactPhone: "",
-  emergencyContactRelationship: "",
-  medicalNotes: "",
-  parentAccountIds: [],
-};
 
 type FieldErrors = Partial<Record<keyof StudentInput, string>>;
 
@@ -85,13 +63,12 @@ function validate(input: StudentInput): FieldErrors {
   return errors;
 }
 
-// /students/new creates; /students/:id/edit pre-fills the same form (see use case 3.1.1).
+// /students/:id/edit loads the student and pre-fills the form (see use case 3.1.1).
 const StudentForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const editing = id !== undefined;
 
-  const [input, setInput] = useState<StudentInput | null>(editing ? null : EMPTY_INPUT);
+  const [input, setInput] = useState<StudentInput | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -103,7 +80,6 @@ const StudentForm = () => {
   const [linkedParents, setLinkedParents] = useState<ParentOption[]>([]);
 
   useEffect(() => {
-    if (!editing) return;
     let ignore = false;
     const load = async () => {
       try {
@@ -143,7 +119,7 @@ const StudentForm = () => {
     return () => {
       ignore = true;
     };
-  }, [editing, id]);
+  }, [id]);
 
   useEffect(() => {
     let ignore = false;
@@ -186,13 +162,11 @@ const StudentForm = () => {
         guardianPhone: phoneDigits(input.guardianPhone),
         emergencyContactPhone: phoneDigits(input.emergencyContactPhone),
       };
-      const student = editing
-        ? await updateStudent(Number(id), payload, allowDuplicate)
-        : await createStudent(payload, allowDuplicate);
-      toast.success(editing ? "Changes saved." : `${student.firstName} ${student.lastName} was added.`);
+      const student = await updateStudent(Number(id), payload, allowDuplicate);
+      toast.success("Changes saved.");
       navigate(`/students/${student.id}`);
     } catch (err) {
-      // 409: a student with the same name and birth date exists — ask before creating anyway.
+      // 409: another student has the same name and birth date — ask before saving anyway.
       if (err instanceof ApiError && err.status === 409) {
         setDuplicateOpen(true);
       } else {
@@ -229,7 +203,7 @@ const StudentForm = () => {
   );
 
   const row = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 2 };
-  const back = editing ? `/students/${id}` : "/students";
+  const back = `/students/${id}`;
 
   return (
     <PageShell>
@@ -239,10 +213,10 @@ const StudentForm = () => {
         variant="body2"
         sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, alignSelf: "flex-start" }}>
         <ArrowBack fontSize="small" />
-        {editing ? "Back to student" : "Back to Students"}
+        Back to student
       </Link>
 
-      <ProfileCard title={editing ? "Edit Student" : "Add Student"}>
+      <ProfileCard title="Edit Student">
         <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 1 }}>
           Fields marked * are required. Linking a parent account approves that parent to view this student's data.
         </Typography>
@@ -351,7 +325,7 @@ const StudentForm = () => {
             Cancel
           </Button>
           <Button variant="contained" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving…" : editing ? "Save Changes" : "Save Student"}
+            {submitting ? "Saving…" : "Save Changes"}
           </Button>
         </Box>
       </ProfileCard>

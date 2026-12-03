@@ -132,7 +132,7 @@ export function canViewStudents(viewer: AccountSummary): boolean {
   return viewer.type === "STAFF";
 }
 
-// Creating, editing and deleting students is admin work.
+// Editing and deleting students is admin work.
 export function canManageStudents(viewer: AccountSummary): boolean {
   return viewer.role === "ADMIN" || viewer.role === "SUPER_ADMIN";
 }
@@ -210,26 +210,6 @@ async function validParentIds(ids: number[]): Promise<boolean> {
   if (ids.length === 0) return true;
   const count = await prisma.parentProfile.count({ where: { accountId: { in: ids } } });
   return count === ids.length;
-}
-
-export async function createStudent(
-  viewer: AccountSummary,
-  input: StudentInput,
-  allowDuplicate: boolean,
-): Promise<{ ok: true; student: StudentView } | Denied> {
-  if (!canManageStudents(viewer)) return { ok: false, reason: "FORBIDDEN" };
-  if (!(await validParentIds(input.parentAccountIds))) return { ok: false, reason: "BAD_PARENT" };
-  if (!allowDuplicate && (await findDuplicate(input))) return { ok: false, reason: "DUPLICATE" };
-
-  const { parentAccountIds, ...data } = input;
-  const student = await prisma.student.create({
-    data: {
-      ...data,
-      parents: { create: parentAccountIds.map((parentAccountId) => ({ parentAccountId })) },
-    },
-    select: studentSelect,
-  });
-  return { ok: true, student: toView(student) };
 }
 
 export async function updateStudent(
