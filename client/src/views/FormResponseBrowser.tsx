@@ -1,9 +1,10 @@
-import { Box, Button, ButtonGroup, FormControlLabel, InputAdornment, MenuItem, Paper, Radio, RadioGroup, Select, Stack, TextField, Typography } from "@mui/material";
+import { Box, ButtonGroup, FormControlLabel, InputAdornment, MenuItem, Paper, Radio, RadioGroup, Select, TextField, Typography } from "@mui/material";
 import { useAuth } from "../auth/AuthContext";
 import { FilterList, Search, AssistantPhoto } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { searchFormResponses, type formResponseFilters, type FormResponsePreview, type STATUS } from "../api/api";
 import ResponseSearchResult from "../components/formResponse/ResponseSearchResult";
+import LoadState from "../components/LoadState";
 
 const DEFAULT_FILTERS: formResponseFilters = {q: "", status: "", sort: "STATUS"};
 
@@ -17,10 +18,7 @@ const FormResponseBrowser = () => {
 
   const setSearchKnob = <K extends keyof formResponseFilters>(key: K, value: formResponseFilters[K]) =>
     setSearch((current) => ({ ...current, [key]: value }));
-  const isDefault = (Object.keys(DEFAULT_FILTERS) as (keyof formResponseFilters)[]).every(
-    (key) => search[key] === DEFAULT_FILTERS[key],
-  );
-  
+
   useEffect(() => {
       let ignore = false;
       const timer = setTimeout(async () => {
@@ -38,7 +36,18 @@ const FormResponseBrowser = () => {
         clearTimeout(timer);
       };
     }, [search]);
-
+  
+  if (!responses) return (
+    <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
+      <Box sx={{ maxWidth: 960, mx: "auto" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 0.5 }}>
+          <Typography variant="h5" component="h1">
+            <LoadState error={error} />
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
+  ) 
   return (
     <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
       <Box sx={{ maxWidth: 1280, mx: "auto" }}>
