@@ -258,9 +258,6 @@ export type Student = {
   site: string;
   enrollmentDate: string;
   status: StudentStatus;
-  guardianName: string;
-  guardianPhone: string;
-  guardianEmail: string;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   emergencyContactRelationship: string | null;
@@ -281,9 +278,6 @@ export type StudentInput = {
   site: string;
   enrollmentDate: string;
   status: StudentStatus;
-  guardianName: string;
-  guardianPhone: string;
-  guardianEmail: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
   emergencyContactRelationship: string;

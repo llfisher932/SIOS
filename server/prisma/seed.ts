@@ -94,9 +94,6 @@ const students = [
     site: "Impact",
     school: "Springfield Middle School",
     enrollmentDate: new Date("2026-08-15T00:00:00.000Z"),
-    guardianName: "Maria Smith",
-    guardianPhone: "9045550142",
-    guardianEmail: "maria.smith@example.com",
     linkParent: true,
   },
   {
@@ -107,9 +104,6 @@ const students = [
     program: "Little Ninjas",
     site: "Impact",
     enrollmentDate: new Date("2026-09-01T00:00:00.000Z"),
-    guardianName: "Pat Parent",
-    guardianPhone: "5551234567",
-    guardianEmail: "parent@sios.test",
     linkParent: true,
   },
   {
@@ -120,9 +114,6 @@ const students = [
     program: "Youth MMA",
     site: "Zarephath",
     enrollmentDate: new Date("2026-07-20T00:00:00.000Z"),
-    guardianName: "Dana Brown",
-    guardianPhone: "5559876543",
-    guardianEmail: "dana.brown@example.com",
     linkParent: false,
   },
 ];
@@ -147,9 +138,9 @@ for (const { linkParent, ...data } of students) {
 
 // More scholars in Youth MMA at Impact, so that class has a full roster to take attendance for.
 const classmates = [
-  { firstName: "Noah", lastName: "Wilson", dateOfBirth: "2014-01-09", grade: "6th", guardianName: "Erin Wilson" },
-  { firstName: "Ethan", lastName: "Moore", dateOfBirth: "2013-08-30", grade: "7th", guardianName: "Chris Moore" },
-  { firstName: "Sofia", lastName: "Garcia", dateOfBirth: "2014-04-17", grade: "6th", guardianName: "Lucia Garcia" },
+  { firstName: "Noah", lastName: "Wilson", dateOfBirth: "2014-01-09", grade: "6th" },
+  { firstName: "Ethan", lastName: "Moore", dateOfBirth: "2013-08-30", grade: "7th" },
+  { firstName: "Sofia", lastName: "Garcia", dateOfBirth: "2014-04-17", grade: "6th" },
 ];
 for (const { dateOfBirth, ...rest } of classmates) {
   const data = {
@@ -158,8 +149,6 @@ for (const { dateOfBirth, ...rest } of classmates) {
     program: "Youth MMA",
     site: "Impact",
     enrollmentDate: new Date("2026-08-15T00:00:00.000Z"),
-    guardianPhone: "5550001111",
-    guardianEmail: `${rest.lastName.toLowerCase()}.family@example.com`,
   };
   const existing = await prisma.student.findFirst({
     where: { firstName: data.firstName, lastName: data.lastName, dateOfBirth: data.dateOfBirth },

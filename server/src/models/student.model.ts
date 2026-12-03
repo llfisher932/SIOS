@@ -35,9 +35,6 @@ export type StudentView = {
   site: string;
   enrollmentDate: Date;
   status: StudentStatus;
-  guardianName: string;
-  guardianPhone: string;
-  guardianEmail: string;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   emergencyContactRelationship: string | null;
@@ -66,9 +63,6 @@ export type StudentInput = {
   site: string;
   enrollmentDate: Date;
   status: StudentStatus;
-  guardianName: string;
-  guardianPhone: string;
-  guardianEmail: string;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   emergencyContactRelationship: string | null;
@@ -93,9 +87,6 @@ const studentSelect = {
   site: true,
   enrollmentDate: true,
   status: true,
-  guardianName: true,
-  guardianPhone: true,
-  guardianEmail: true,
   emergencyContactName: true,
   emergencyContactPhone: true,
   emergencyContactRelationship: true,

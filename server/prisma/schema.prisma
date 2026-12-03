@@ -143,10 +143,6 @@ model Student {
   enrollmentDate DateTime
   status         StudentStatus @default(ACTIVE)
 
-  guardianName  String
-  guardianPhone String // 10 digits, no formatting
-  guardianEmail String
-
   emergencyContactName         String?
   emergencyContactPhone        String? // 10 digits, no formatting
   emergencyContactRelationship String?

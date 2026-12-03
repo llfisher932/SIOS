@@ -106,9 +106,6 @@ const StudentDetail = () => {
             <ProfileField label="Date of birth">{date(student.dateOfBirth)}</ProfileField>
             <ProfileField label="Gender">{student.gender}</ProfileField>
             <ProfileField label="School">{student.school}</ProfileField>
-            <ProfileField label="Guardian">{student.guardianName}</ProfileField>
-            <ProfileField label="Guardian phone">{student.guardianPhone}</ProfileField>
-            <ProfileField label="Guardian email">{student.guardianEmail}</ProfileField>
             <ProfileField label="Emergency contact">
               {student.emergencyContactName &&
                 `${student.emergencyContactName}${

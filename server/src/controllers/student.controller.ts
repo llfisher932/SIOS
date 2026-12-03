@@ -69,16 +69,6 @@ function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | {
   const status = pick(b.status, STATUSES);
   if (!status) return { ok: false, error: "Status is required." };
 
-  const guardianName = optional(b.guardianName);
-  if (!guardianName) return { ok: false, error: "Guardian name is required." };
-
-  const guardianPhone = digitsOnly(optional(b.guardianPhone) ?? "");
-  if (guardianPhone.length !== 10) return { ok: false, error: "Enter a valid 10-digit guardian phone number." };
-
-  const guardianEmail = optional(b.guardianEmail);
-  if (!guardianEmail || !/^\S+@\S+\.\S+$/.test(guardianEmail))
-    return { ok: false, error: "Enter a valid guardian email address." };
-
   const emergencyContactPhone = optional(b.emergencyContactPhone);
   const emergencyDigits = emergencyContactPhone ? digitsOnly(emergencyContactPhone) : null;
   if (emergencyDigits && emergencyDigits.length !== 10)
@@ -103,9 +93,6 @@ function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | {
       site,
       enrollmentDate,
       status,
-      guardianName,
-      guardianPhone,
-      guardianEmail: guardianEmail.toLowerCase(),
       emergencyContactName: optional(b.emergencyContactName),
       emergencyContactPhone: emergencyDigits,
       emergencyContactRelationship: optional(b.emergencyContactRelationship),

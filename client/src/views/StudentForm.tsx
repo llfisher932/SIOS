@@ -55,9 +55,6 @@ function validate(input: StudentInput): FieldErrors {
   if (!input.program) errors.program = "Pick a program.";
   if (!input.site) errors.site = "Pick a site.";
   if (!input.enrollmentDate) errors.enrollmentDate = "Enter the enrollment date.";
-  if (!input.guardianName.trim()) errors.guardianName = "Enter the guardian's name.";
-  if (phoneDigits(input.guardianPhone).length !== 10) errors.guardianPhone = "Enter a valid 10-digit phone number.";
-  if (!/^\S+@\S+\.\S+$/.test(input.guardianEmail.trim())) errors.guardianEmail = "Enter a valid email address.";
   if (input.emergencyContactPhone && phoneDigits(input.emergencyContactPhone).length !== 10)
     errors.emergencyContactPhone = "Enter a valid 10-digit phone number.";
   return errors;
@@ -96,9 +93,6 @@ const StudentForm = () => {
           site: student.site,
           enrollmentDate: student.enrollmentDate.slice(0, 10),
           status: student.status,
-          guardianName: student.guardianName,
-          guardianPhone: student.guardianPhone,
-          guardianEmail: student.guardianEmail,
           emergencyContactName: student.emergencyContactName ?? "",
           emergencyContactPhone: student.emergencyContactPhone ?? "",
           emergencyContactRelationship: student.emergencyContactRelationship ?? "",
@@ -159,7 +153,6 @@ const StudentForm = () => {
     try {
       const payload = {
         ...input,
-        guardianPhone: phoneDigits(input.guardianPhone),
         emergencyContactPhone: phoneDigits(input.emergencyContactPhone),
       };
       const student = await updateStudent(Number(id), payload, allowDuplicate);
@@ -280,11 +273,8 @@ const StudentForm = () => {
           </TextField>
         </Box>
 
-        {section("Guardian & Emergency Contact")}
+        {section("Emergency Contact")}
         <Box sx={row}>
-          <TextField label="Guardian name" required {...field("guardianName")} />
-          <TextField label="Guardian phone" required {...field("guardianPhone")} />
-          <TextField label="Guardian email" type="email" required {...field("guardianEmail")} />
           <TextField label="Emergency contact name" {...field("emergencyContactName")} />
           <TextField label="Emergency contact phone" {...field("emergencyContactPhone")} />
           <TextField label="Relationship" placeholder="e.g. Aunt" {...field("emergencyContactRelationship")} />
