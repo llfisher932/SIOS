@@ -4,14 +4,12 @@ import { toast } from "react-toastify";
 import type { Contact, ParentProfile } from "../../api/api";
 import ConfirmDialog from "../ConfirmDialog";
 
-// The page supplies remove, so this works wherever contacts can be edited.
 type Props = {
   contact: Contact;
   remove: () => Promise<ParentProfile>;
   onRemoved: (profile: ParentProfile) => void;
 };
 
-// Row button plus its confirmation.
 const RemoveContact = ({ contact, remove, onRemoved }: Props) => {
   const [open, setOpen] = useState(false);
   const name = `${contact.firstName} ${contact.lastName}`;

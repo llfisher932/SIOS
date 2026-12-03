@@ -29,7 +29,6 @@ const Layout = () => {
     <div className="App">
       <AppBar position="static" elevation={0} sx={{ bgcolor: brand.black, borderBottom: `3px solid ${brand.red}` }}>
         <Toolbar sx={{ gap: 1.5, minHeight: { xs: 56 } }}>
-          {/* Logo and name go home. Signed out, /home sends you to sign in. */}
           <Box
             component={RouterLink}
             to="/home"
@@ -59,7 +58,6 @@ const Layout = () => {
             <Box
               component="nav"
               sx={{ display: "flex", gap: 0.5, ml: { xs: 0, sm: 2 }, overflowX: "auto", scrollbarWidth: "none" }}>
-              {/* Parents get their own student view in a later use case. */}
               <NavMenu
                 label="Student Data"
                 items={

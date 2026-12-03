@@ -133,7 +133,6 @@ export async function getProfile(req: Request, res: Response) {
   res.json({ profile: result.profile });
 }
 
-// Responds with the updated profile so the page shows the new student.
 export async function linkStudent(req: Request, res: Response) {
   const accountId = parseId(req);
   if (!accountId) return sendDenied(res, "NOT_FOUND");

@@ -73,7 +73,6 @@ const StudentForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
 
-  // The parent picker searches approved parent accounts by name or email.
   // Only super admins see the picker; anyone else's save leaves the links alone.
   const { account } = useAuth();
   const canLink = account !== null && canLinkStudents(account);
@@ -123,7 +122,6 @@ const StudentForm = () => {
   useEffect(() => {
     if (!canLink) return;
     let ignore = false;
-    // Wait for typing to pause before searching parent accounts.
     const timer = setTimeout(async () => {
       try {
         const profiles = await searchProfiles({ q: parentQuery, type: "PARENT", status: "ACTIVE" });
@@ -216,10 +214,6 @@ const StudentForm = () => {
       </Link>
 
       <ProfileCard title="Edit Student">
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 1 }}>
-          Fields marked * are required. Linking a parent account approves that parent to view this student's data.
-        </Typography>
-
         {section("Student Information")}
         <Box sx={row}>
           <TextField label="First name" required {...field("firstName")} />

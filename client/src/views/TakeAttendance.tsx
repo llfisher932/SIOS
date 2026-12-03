@@ -44,7 +44,6 @@ function today(): string {
 const marksFrom = (roster: RosterEntry[]): Record<number, Mark> =>
   Object.fromEntries(roster.map((entry) => [entry.studentId, { status: entry.status, note: entry.note ?? "" }]));
 
-// Use case 3.2.2: pick a date and class, mark each student, save.
 const TakeAttendance = () => {
   const [selection, setSelection] = useState<ClassSelection>({ date: today(), program: PROGRAMS[0], site: SITES[0] });
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
@@ -119,10 +118,6 @@ const TakeAttendance = () => {
   return (
     <PageShell>
       <ProfileCard title="Take Attendance">
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
-          Pick a date and class, mark each student, then save. Statuses already saved for this date are shown.
-        </Typography>
-
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
           <TextField
             type="date"

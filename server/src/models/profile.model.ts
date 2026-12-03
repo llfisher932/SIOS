@@ -25,7 +25,6 @@ type Contact = {
   authorizedPickup: boolean;
 };
 
-// Enough to recognize the student on the parent's profile.
 type LinkedStudent = {
   id: number;
   firstName: string;

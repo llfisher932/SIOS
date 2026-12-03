@@ -4,7 +4,6 @@ import { CheckCircle } from "@mui/icons-material";
 import type { Contact } from "../../api/api";
 import PhoneNumber from "./PhoneNumber";
 
-// actions renders buttons at the end of each row, e.g. Edit and Remove.
 const ContactList = ({ contacts, actions }: { contacts: Contact[]; actions?: (contact: Contact) => ReactNode }) => {
   if (contacts.length === 0) {
     return (

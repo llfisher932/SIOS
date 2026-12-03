@@ -17,14 +17,12 @@ import { displayStudentId, searchStudents } from "../../api/api";
 import type { ParentProfile, StudentListItem } from "../../api/api";
 import FormDialog from "../FormDialog";
 
-// The page supplies link, so this works wherever students can be linked.
 type Props = {
   profile: ParentProfile;
   link: (studentId: number) => Promise<ParentProfile>;
   onLinked: (profile: ParentProfile) => void;
 };
 
-// Button plus its search-and-pick modal.
 const LinkStudentDialog = ({ profile, link, onLinked }: Props) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -51,7 +49,6 @@ const LinkStudentDialog = ({ profile, link, onLinked }: Props) => {
     const q = query.trim();
     if (!open || !q) return;
     let ignore = false;
-    // Wait for typing to pause before searching.
     const timer = setTimeout(async () => {
       try {
         const found = await searchStudents({ q, program: "", site: "", status: "", attendance: "" });

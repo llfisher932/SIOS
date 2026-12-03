@@ -45,7 +45,7 @@ const FormTemplateManager = () =>{
     
         }, [formID]);
 
-        const updateForm = async () => { //saves form to backend
+        const updateForm = async () => {
                 try {
                     
                     await updateFormTemplate(formID, form);
@@ -62,7 +62,6 @@ const FormTemplateManager = () =>{
                 }
         };
 
-    //"Saves" form template data on the frontend
     const addQuestion = () => {
         setForm(prevForm => ({
             ...prevForm,

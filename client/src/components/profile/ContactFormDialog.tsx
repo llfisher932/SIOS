@@ -29,7 +29,6 @@ const formFrom = (contact?: Contact): ContactChanges =>
       }
     : EMPTY;
 
-// Button plus its form. The server validates every field.
 const ContactFormDialog = ({ contact, save, onSaved }: Props) => {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => formFrom(contact));

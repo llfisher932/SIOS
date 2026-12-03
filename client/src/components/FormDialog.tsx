@@ -18,7 +18,6 @@ type Props = {
   title: string;
   description: string;
   submitLabel: string;
-  // e.g. until something is picked.
   submitDisabled?: boolean;
   // Throw to keep the dialog open. Field errors go to onFieldErrors; anything else shows above the buttons.
   onSubmit: () => Promise<void>;
@@ -26,7 +25,6 @@ type Props = {
   children: ReactNode;
 };
 
-// A modal form with Cancel and a submit button. The caller owns the fields.
 const FormDialog = ({
   open,
   onClose,

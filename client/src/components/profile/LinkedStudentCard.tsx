@@ -5,7 +5,6 @@ import type { LinkedStudent } from "../../api/api";
 import ProfileField from "./ProfileField";
 import StudentStatusChip from "../student/StudentStatusChip";
 
-// One student linked to a parent profile. actions sit beside the name, e.g. More Info.
 const LinkedStudentCard = ({ student, actions }: { student: LinkedStudent; actions?: ReactNode }) => (
   <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, borderRadius: 2 }}>
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 3 }}>

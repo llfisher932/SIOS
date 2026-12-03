@@ -128,7 +128,6 @@ export function canViewStudents(viewer: AccountSummary): boolean {
   return viewer.type === "STAFF";
 }
 
-// Editing and deleting students is admin work.
 export function canManageStudents(viewer: AccountSummary): boolean {
   return viewer.role === "ADMIN" || viewer.role === "SUPER_ADMIN";
 }

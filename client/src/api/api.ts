@@ -128,7 +128,6 @@ export type ParentProfile = {
   students: LinkedStudent[];
 };
 
-// A student as shown on a parent's profile.
 export type LinkedStudent = {
   id: number;
   firstName: string;
@@ -183,7 +182,6 @@ export async function getProfile(accountId: number): Promise<ParentProfile | Sta
   return profile;
 }
 
-// Permanent. Returns the updated profile.
 export type ParentProfileChanges = { email: string; phone: string; address: string };
 
 export async function updateMyParentProfile(changes: ParentProfileChanges): Promise<ParentProfile> {
@@ -220,7 +218,6 @@ export async function removeMyContact(contactId: number): Promise<ParentProfile>
   return profile;
 }
 
-// Super admins only. Returns the updated profile.
 export async function linkStudent(accountId: number, studentId: number): Promise<ParentProfile> {
   const { profile } = await request<{ profile: ParentProfile }>(`/profiles/${accountId}/students`, {
     method: "POST",
@@ -242,8 +239,6 @@ export async function deactivateProfile(accountId: number): Promise<ParentProfil
   });
   return profile;
 }
-
-// Students:
 
 export type StudentStatus = "ACTIVE" | "INACTIVE";
 
@@ -371,8 +366,6 @@ export async function deleteStudent(id: number): Promise<void> {
   await request<null>(`/students/${id}`, { method: "DELETE" });
 }
 
-// Attendance:
-
 export type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
 
 export const ATTENDANCE_STATUSES: { value: AttendanceStatus; label: string }[] = [
@@ -409,7 +402,6 @@ export async function getRoster(selection: ClassSelection): Promise<RosterEntry[
   return roster;
 }
 
-// Returns the refreshed roster with updated rates.
 export async function saveAttendance(selection: ClassSelection, entries: AttendanceEntry[]): Promise<RosterEntry[]> {
   const { roster } = await request<{ roster: RosterEntry[] }>("/attendance", {
     method: "PUT",
@@ -457,8 +449,6 @@ export async function deleteFormTemplate(id: number) {
     method: "DELETE",
   });
 }
-
-// Form Responses
 
 export type FormResponseQuestion = {
   id: number;

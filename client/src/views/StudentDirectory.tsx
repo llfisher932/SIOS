@@ -28,7 +28,6 @@ const StudentDirectory = () => {
 
   useEffect(() => {
     let ignore = false;
-    // Wait for typing to pause before searching.
     const timer = setTimeout(async () => {
       try {
         const result = await searchStudents(filters);
@@ -64,11 +63,6 @@ const StudentDirectory = () => {
             Take Attendance
           </Button>
         }>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
-          Search and filter Team Nitro scholars. Select a student to view their profile, records, attendance, and
-          trends.
-        </Typography>
-
         <TextField
           fullWidth
           placeholder="Search by student name or Student ID"

@@ -9,8 +9,6 @@ import PhoneNumber from "./PhoneNumber";
 import LinkedStudentCard from "./LinkedStudentCard";
 
 // Address and status only render when the server sent them.
-// contactActions and addContact are only passed when the viewer may edit contacts;
-// studentActions and linkStudent work the same way for linked students.
 const ParentProfileCard = ({
   profile,
   title,
