@@ -59,7 +59,6 @@ const FormResponseBrowser = () => {
                 maxWidth: 1280,
                 p: { xs: 3, sm: 4 },
                 borderRadius: 2,
-                boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
             }}>
             <Box sx={{display: 'flex', flexDirection: "row", alignItems: 'flex-end', justifyContent: "space-between"}}>
               <Typography variant="h5" component="h1" sx={{m:2}}>
@@ -140,7 +139,7 @@ const FormResponseBrowser = () => {
                       maxHeight: 720,
                       maxWidth: 1280,
                       p: { xs: 3, sm: 4 },
-                      background: "#eeeeee"
+                      bgcolor: "background.default"
                   }}>
                   {!responses || responses.length === 0 ? (
                     <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: "center" }}>

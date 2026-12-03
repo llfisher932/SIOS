@@ -72,9 +72,7 @@ const Profile = ({username, role}: ProfileProps) => {
                     width: "100%",
                     maxWidth: 900,
                     p: { xs: 3, sm: 4 },
-                    borderRadius: 2,
-                    boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
-                }}>
+                    borderRadius: 2}}>
                     <h1>Hello, {username}!</h1>
                     <Paper elevation={2}
                     sx={{

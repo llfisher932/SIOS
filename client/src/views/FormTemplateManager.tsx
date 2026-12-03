@@ -190,8 +190,7 @@ const FormTemplateManager = () =>{
                 maxWidth: 800,
                 p: { xs: 3, sm: 4 },
                 borderRadius: 2,
-                flexShrink: 0,
-                boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",}}>
+                flexShrink: 0}}>
 
                 <div className="pageDiv" style={{justifyContent:"left", paddingBottom:10}}>
                     <h3 style={{margin:0}}>Title:</h3>
@@ -215,8 +214,7 @@ const FormTemplateManager = () =>{
                         marginBottom: 10,
                         p: { xs: 3, sm: 4 },
                         borderRadius: 2,
-                        flexShrink: 0,
-                        boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",}}>
+                        flexShrink: 0}}>
 
                         <div >
                             
@@ -239,7 +237,7 @@ const FormTemplateManager = () =>{
                         <div className="pageDiv-column">
                             <Button variant="contained" endIcon={<ControlPointOutlinedIcon />} onClick={openModal}>Add a Question</Button>
 
-                            <div className="buttonRow" style={{width:"50%", paddingTop:20, borderTopStyle:"solid", borderTopWidth:1, borderTopColor:"#99a2a5"}}>
+                            <div className="buttonRow" style={{width:"50%", paddingTop:20, borderTopStyle:"solid", borderTopWidth:1, borderTopColor:"var(--mui-palette-divider)"}}>
                                 <Button variant="contained" onClick={updateForm}>Save</Button>
                                 <Button variant="outlined" onClick={openConfirmationModal}>Exit</Button>
                             </div>
@@ -270,10 +268,10 @@ const FormTemplateManager = () =>{
                         >
                             <div className="modalPopup">
                                 <p>Are you sure you want to exit?</p>
-                                <p style={{color:'red'}}>All unsaved progress will be lost!</p>
+                                <p className="dangerText">All unsaved progress will be lost!</p>
                                 <div className="buttonRow">
                                     <Button variant="contained" onClick={closeConfimrationModal}>No</Button>
-                                    <Button variant="outlined" href="/formTemplates">Yes</Button>
+                                    <Button variant="outlined" color="error" href="/formTemplates">Yes</Button>
                                 </div>
                             </div>
                         </Modal>

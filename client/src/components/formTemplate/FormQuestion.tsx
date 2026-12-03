@@ -77,10 +77,10 @@ const FormQuestion = (
             >
                 <div className="modalPopup">
                     <p>Are you sure you want to delete the question: "<strong>{question.questionText}</strong>"?</p>
-                    <p style={{color:'red'}}>This cannot be undone!</p>
+                    <p className="dangerText">This cannot be undone!</p>
                     <div className="buttonRow">
                         <Button variant="contained" onClick={closeModal}>No</Button>
-                        <Button variant="outlined" onClick={() => {closeModal(); deleteQuestion(questionIndex);}}>Yes</Button>
+                        <Button variant="outlined" color="error" onClick={() => {closeModal(); deleteQuestion(questionIndex);}}>Yes</Button>
                     </div>
                 </div>
             </Modal>

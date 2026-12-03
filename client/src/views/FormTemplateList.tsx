@@ -86,8 +86,7 @@ const FormTemplateList = () => {
                         maxWidth: 800,
                         p: { xs: 3, sm: 4 },
                         borderRadius: 2,
-                        flexShrink: 0,
-                        boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",}}>
+                        flexShrink: 0}}>
 
                         <div className = "pageDiv">
                             {templates.length > 0 ? templates.map((template =>(
@@ -100,7 +99,7 @@ const FormTemplateList = () => {
                                     created={template.createdAt}
                                     edited={template.editedAt}
                                 ></FormResult>
-                                <Button  variant="contained" endIcon={<DeleteIcon />} style={{width:"100%"}} onClick={() => openModal(template.id)}>Delete</Button>
+                                <Button variant="outlined" color="error" endIcon={<DeleteIcon />} style={{width:"100%"}} onClick={() => openModal(template.id)}>Delete</Button>
                                 </div>
                             ))) : <h3>There are no forms here...</h3>}
 
@@ -112,10 +111,10 @@ const FormTemplateList = () => {
                     >
                         <div className="modalPopup">
                         <p>Are you <strong>sure</strong> you want to delete this form?</p>
-                        <p style={{color:'red'}}>This cannot be undone!</p>
+                        <p className="dangerText">This cannot be undone!</p>
                             <div className="buttonRow">
                                 <Button variant="contained" onClick={closeModal}>No</Button>
-                                <Button variant="outlined" onClick={deleteForm}>Yes</Button>
+                                <Button variant="outlined" color="error" onClick={deleteForm}>Yes</Button>
                             </div>
                         </div>
                     </Modal>

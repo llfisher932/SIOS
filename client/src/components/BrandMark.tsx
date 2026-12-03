@@ -1,27 +1,25 @@
 import { Box } from "@mui/material";
-import { brand } from "../theme";
+import logo from "../assets/logo.webp";
 
-// Placeholder until the client sends a real logo.
-const BrandMark = ({ size = 28 }: { size?: number }) => {
+// Team Nitro logo. Decorative: the "SIOS" text next to it carries the name.
+// `onDark` adds a thin white ring so the logo's black edge doesn't vanish into a dark background.
+const BrandMark = ({ size = 36, onDark = false }: { size?: number; onDark?: boolean }) => {
   return (
     <Box
+      component="img"
+      src={logo}
+      alt=""
       aria-hidden="true"
       sx={{
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: 1,
-        bgcolor: brand.red,
-        color: "#ffffff",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontWeight: 800,
-        fontSize: size * 0.42,
-        letterSpacing: "-0.02em",
-      }}>
-      TN
-    </Box>
+        objectFit: "contain",
+        display: "block",
+        borderRadius: "50%",
+        boxShadow: onDark ? (theme) => `0 0 0 2px ${theme.palette.common.white}` : undefined,
+      }}
+    />
   );
 };
 

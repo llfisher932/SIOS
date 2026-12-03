@@ -23,7 +23,6 @@ const FormResult = ({id, title, description, created, edited}:FormResultProps) =
                     borderRadius: 2,
                     
                     flexShrink: 0,
-                    boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
                    }}>
                 
                 <div className = "pageDiv-column" style={{rowGap:0, justifyContent:"left", alignItems:"normal"}}>
