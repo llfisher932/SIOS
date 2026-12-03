@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(requireAuth);
 router.get("/me", profileController.getOwnProfile);
+router.patch("/me", profileController.updateOwnProfile);
 router.get("/", profileController.searchProfiles);
 router.get("/:id", profileController.getProfile);
 router.post("/:id/deactivate", profileController.deactivateProfile);

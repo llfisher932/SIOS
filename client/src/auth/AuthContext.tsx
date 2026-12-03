@@ -9,6 +9,8 @@ type AuthContextValue = {
   loading: boolean;
   login: (email: string, password: string) => Promise<Account>;
   logout: () => Promise<void>;
+  // Re-reads the session, e.g. after the user changes their email.
+  refresh: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -45,7 +47,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  return <AuthContext.Provider value={{ account, loading, login, logout }}>{children}</AuthContext.Provider>;
+  const refresh = async () => {
+    setAccount(await api.getSession());
+  };
+
+  return <AuthContext.Provider value={{ account, loading, login, logout, refresh }}>{children}</AuthContext.Provider>;
 };
 
 // eslint-disable-next-line react-refresh/only-export-components

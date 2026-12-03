@@ -27,6 +27,26 @@ export async function getOwnProfile(_req: Request, res: Response) {
   res.json({ profile: result.profile });
 }
 
+// Invalid fields come back as { errors: { field: message } } so the form can show them inline.
+export async function updateOwnProfile(req: Request, res: Response) {
+  const { email, phone, address } = req.body ?? {};
+  if (typeof email !== "string" || typeof phone !== "string" || typeof address !== "string") {
+    res.status(400).json({ error: "Email, phone and address are required." });
+    return;
+  }
+
+  const viewer = currentAccount(res);
+  const result = await profileModel.updateParentProfile(viewer, viewer.id, { email, phone, address });
+  if (!result.ok) {
+    if (result.reason === "INVALID") {
+      res.status(400).json({ error: "Check the highlighted fields.", errors: result.errors });
+      return;
+    }
+    return sendDenied(res, result.reason);
+  }
+  res.json({ profile: result.profile });
+}
+
 const TYPES = ["PARENT", "STAFF"] as const;
 const STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
 

@@ -1,14 +1,53 @@
-import { Box, Button, ButtonGroup, FormControlLabel, InputAdornment, Paper, Radio, RadioGroup, TextField, Typography } from "@mui/material";
+import { Box, ButtonGroup, FormControlLabel, InputAdornment, MenuItem, Paper, Radio, RadioGroup, Select, TextField, Typography } from "@mui/material";
 import { useAuth } from "../auth/AuthContext";
-import { FilterList, Search } from "@mui/icons-material";
-// import { useState } from "react";
+import { FilterList, Search, AssistantPhoto } from "@mui/icons-material";
+import { useEffect, useState } from "react";
+import { searchFormResponses, type formResponseFilters, type FormResponsePreview, type STATUS } from "../api/api";
+import ResponseSearchResult from "../components/formResponse/ResponseSearchResult";
+import LoadState from "../components/LoadState";
+
+const DEFAULT_FILTERS: formResponseFilters = {q: "", status: "", sort: "STATUS"};
 
 const FormResponseBrowser = () => {
   const { account } = useAuth();
   if (!account) return null;
 
-  // const [search, setSearch] = useState<string | null>(null);
+  const [responses, setResponses] = useState<FormResponsePreview[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState<formResponseFilters>(DEFAULT_FILTERS);
 
+  const setSearchKnob = <K extends keyof formResponseFilters>(key: K, value: formResponseFilters[K]) =>
+    setSearch((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+      let ignore = false;
+      const timer = setTimeout(async () => {
+        try {
+          const result = await searchFormResponses(search);
+          if (ignore) return;
+          setResponses(result);
+          setError(null);
+        } catch (err) {
+          if (!ignore) setError(err instanceof Error ? err.message : "Couldn't search form responses.");
+        }
+      }, 300);
+      return () => {
+        ignore = true;
+        clearTimeout(timer);
+      };
+    }, [search]);
+  
+  if (!responses) return (
+    <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
+      <Box sx={{ maxWidth: 960, mx: "auto" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 0.5 }}>
+          <Typography variant="h5" component="h1">
+            <LoadState error={error} />
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
+  ) 
   return (
     <Box component="main" sx={{ bgcolor: "background.default", flex: 1, px: 2, py: { xs: 3, sm: 5 } }}>
       <Box sx={{ maxWidth: 1280, mx: "auto" }}>
@@ -27,10 +66,6 @@ const FormResponseBrowser = () => {
                 {"Form Responses"}
               </Typography>
               <ButtonGroup variant="outlined" aria-label="Form button group" sx={{m:2}}>
-                <Button>Form A</Button>
-                <Button>Form B</Button>
-                <Button>Form C</Button>
-                <Button>Form D</Button>
               </ButtonGroup>
             </Box>
             
@@ -38,11 +73,11 @@ const FormResponseBrowser = () => {
               <Box sx={{p: 1}}>
                <TextField
                   fullWidth
-                  placeholder="Search by name"
-                  value={""}
-                  onChange={(e) => e}
+                  placeholder="Title or name"
+                  value={search.q}
+                  onChange={(e) => setSearchKnob("q", e.target.value)}
                   slotProps={{
-                    htmlInput: { "aria-label": "Search profiles" },
+                    htmlInput: { "aria-label": "Search form responses" },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -53,33 +88,67 @@ const FormResponseBrowser = () => {
                   }}
                 />
                 <Box sx={{ display: 'flex', flexDirection: "row", m:1}}>
+                  <AssistantPhoto sx={{ marginRight:3}}/>
+                  <Typography variant="h6" component="h1">
+                    {"Status:"}
+                  </Typography>
+                </Box>
+                <Select
+                  id="select"
+                  value={search.status}
+                  onChange={(e) => setSearchKnob("status", e.target.value as STATUS )}
+                  defaultValue=""
+                  size="small"
+                  sx={{
+                    width: "100%"
+                  }}
+                >
+                  <MenuItem value={""}>All</MenuItem>
+                  <MenuItem value={"URGENT"}>Urgent</MenuItem>
+                  <MenuItem value={"UNREAD"}>Unread</MenuItem>
+                  <MenuItem value={"REVISIT"}>Revisit</MenuItem>
+                  <MenuItem value={"READ"}>Read</MenuItem>
+                  <MenuItem value={"PENDING"}>Pending</MenuItem>
+                  <MenuItem value={"CONFIRMED"}>Confirmed</MenuItem>
+                  <MenuItem value={"DENIED"}>Denied</MenuItem>
+                </Select>
+                <Box sx={{ display: 'flex', flexDirection: "row", m:1}}>
                   <FilterList sx={{ marginRight:3}}/>
                   <Typography variant="h6" component="h1">
                     {"Filter:"}
                   </Typography>
                 </Box>
                 <RadioGroup
-                  defaultValue="tag"
-                  name="filter-group"
+                  defaultValue="STATUS"
+                  name="sort-group"
+                  value={search.sort}
+                  onChange={(e) => setSearchKnob("sort", e.target.value as "" | "STATUS" | "NAME" | "DATE" )}
                   sx={{ml:3}}
                 >
-                  <FormControlLabel value="tag" control={<Radio />} label="Tag" />
-                  <FormControlLabel value="name" control={<Radio />} label="Name" />
-                  <FormControlLabel value="date" control={<Radio />} label="Date" />
+                  <FormControlLabel value="STATUS" control={<Radio />} label="Status" />
+                  <FormControlLabel value="NAME" control={<Radio />} label="Name" />
+                  <FormControlLabel value="DATE" control={<Radio />} label="Date" />
                 </RadioGroup>
                 
               </Box>
               <Box sx={{ p: 1, flexGrow: 1, height: 600, alignSelf: 'stretch'}}>
                 <Paper
-                variant="outlined"
-                sx={{
-                    width: "100%",
-                    height: "100%",
-                    maxHeight: 720,
-                    maxWidth: 1280,
-                    p: { xs: 3, sm: 4 }
-                }}>
-                  <p>Table goes here</p>
+                  variant="outlined"
+                  sx={{
+                      width: "100%",
+                      height: "100%",
+                      maxHeight: 720,
+                      maxWidth: 1280,
+                      p: { xs: 3, sm: 4 },
+                      background: "#eeeeee"
+                  }}>
+                  {!responses || responses.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: "center" }}>
+                      No responses match your search.
+                    </Typography>
+                  ) : (
+                    <ResponseSearchResult responses={responses}/>
+                  )}
                 </Paper>
               </Box>
             </Box>

@@ -27,6 +27,16 @@ enum StaffRole {
   SUPER_ADMIN
 }
 
+enum FormResponseStatus {
+  URGENT
+  UNREAD
+  REVISIT
+  READ
+  PENDING
+  CONFIRMED
+  DENIED
+}
+
 model Account {
   id                Int           @id @default(autoincrement())
   type              AccountType
@@ -46,6 +56,7 @@ model Account {
   staffProfile  StaffProfile?
 
   passwordResetTokens PasswordResetToken[]
+  formResponses       FormResponse[]
 
   @@map("accounts")
 }
@@ -141,4 +152,29 @@ model FormTemplateAnswer {
   answerText           String
 
   @@map("form_template_answers")
+model FormResponse {
+  id           Int                @id @default(autoincrement())
+  title        String
+  status       FormResponseStatus @default(PENDING)
+  assignedName String
+  assignedAt   DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  // studentID to attach to student
+  userID       Int
+
+  account               Account                @relation(fields: [userID], references: [id])
+  formResponseQuestions FormResponseQuestion[]
+
+  @@map("form_response")
+}
+
+model FormResponseQuestion {
+  id             Int    @id @default(autoincrement())
+  formResponseid Int
+  questionText   String
+  answerText     String
+
+  formResponses FormResponse @relation(fields: [formResponseid], references: [id], onDelete: Cascade)
+
+  @@map("form_response_question")
 }

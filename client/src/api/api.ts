@@ -32,9 +32,12 @@ export function displayName(account: Account): string {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  // Per-field messages from form endpoints, e.g. { email: "That email is already in use." }.
+  fieldErrors: Record<string, string>;
+  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
     super(message);
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -57,7 +60,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     // no JSON body (e.g. 204)
   }
   if (!res.ok) {
-    throw new ApiError(res.status, body?.error ?? "Something went wrong. Please try again.");
+    throw new ApiError(res.status, body?.error ?? "Something went wrong. Please try again.", body?.errors);
   }
   return body as T;
 }
@@ -169,6 +172,16 @@ export async function getProfile(accountId: number): Promise<ParentProfile | Sta
 }
 
 // Permanent. Returns the updated profile.
+export type ParentProfileChanges = { email: string; phone: string; address: string };
+
+export async function updateMyParentProfile(changes: ParentProfileChanges): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>("/profiles/me", {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+  return profile;
+}
+
 export async function deactivateProfile(accountId: number): Promise<ParentProfile | StaffProfile> {
   const { profile } = await request<{ profile: ParentProfile | StaffProfile }>(`/profiles/${accountId}/deactivate`, {
     method: "POST",
@@ -214,4 +227,70 @@ export async function deleteFormTemplate(id: number) {
   return request<FormTemplate>(`/formTemplates/${id}`, {
     method: "DELETE",
   });
+}
+
+// Form Responses
+
+export type FormResponseQuestion = {
+  id: number;
+  formResponseID: number;
+  questionText: string;
+  answerText: string;
+}
+
+export type STATUS = "PENDING" | "READ" | "UNREAD" | "URGENT" | "REVISIT" | "CONFIRMED" | "DENIED"
+
+export type FormResponse = {
+  id: number;
+  title: string;
+  status: STATUS;
+  assignedName: string;
+  assignedAt: string;
+  completedAt: string;
+  userID: number;
+  formResponseQuestions: FormResponseQuestion[]
+};
+
+export type FormResponsePreview = {
+  id: number;
+  title: string;
+  status: STATUS;
+  assignedName: string;
+  assignedAt: string;
+  completedAt: string;
+  userID: number;
+};
+
+export type formResponseFilters = { 
+  q: string; 
+  status: "" | STATUS; 
+  sort: "" | "STATUS" | "NAME" | "DATE";
+};
+
+export async function getFormResponse(id: number): Promise<FormResponse> {
+  const formResponse = await request<FormResponse>(`/formResponse/${id}`);
+  return formResponse;
+}
+
+export async function deleteFormResponse(id: number) {
+  return request<FormResponse>(`/formResponse/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function tagFormResponse(id: number, status: STATUS): Promise<FormTemplate> {
+  return request<FormTemplate>(`/formResponse/${id}`, {
+    method: "PATCH",
+    body: "{ \"status\": \""+status+"\" }",
+    headers: {
+      "Content-Type": "application/json",
+    }
+  });
+}
+
+export async function searchFormResponses(filters: formResponseFilters): Promise<FormResponsePreview[]> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  const { formResponses } = await request<{ formResponses: FormResponsePreview[] }>(`/formResponse?${params}`);
+  return formResponses;
 }

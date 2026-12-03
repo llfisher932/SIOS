@@ -1,10 +1,11 @@
 import prisma from "../db.js";
+import { Prisma } from "../generated/prisma/client.js";
 import type {
   AccountStatus,
   AccountType,
-  Prisma,
   StaffRole,
 } from "../generated/prisma/client.js";
+import { normalizeEmail } from "./account.model.js";
 import type { AccountSummary } from "./account.model.js";
 
 // Who is looking decides which fields come back:
@@ -65,6 +66,14 @@ export type ProfileFilters = {
 };
 
 type Denied = { ok: false; reason: "FORBIDDEN" | "NOT_FOUND" };
+
+export type ParentProfileChanges = {
+  email: string;
+  phone: string;
+  address: string;
+};
+
+type FieldErrors = Partial<Record<keyof ParentProfileChanges, string>>;
 
 const contactSelect = {
   id: true,
@@ -273,5 +282,89 @@ export async function getProfile(
     accountId,
     role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN",
   );
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_ADDRESS_LENGTH = 200;
+const EMAIL_TAKEN = "That email is already in use.";
+
+async function emailTakenByOther(email: string, accountId: number) {
+  const owner = await prisma.account.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+  return owner !== null && owner.id !== accountId;
+}
+
+// Accepts any formatting, e.g. (555) 123-4567 or +1 555 123 4567. Empty clears it.
+function parsePhone(input: string): string | null | undefined {
+  const digits = input.replace(/\D/g, "");
+  if (!digits) return null;
+  const local =
+    digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  return local.length === 10 ? local : undefined;
+}
+
+// Who may edit which parent profile. For now, only the parent themselves.
+function canEditParentProfile(
+  viewer: AccountSummary,
+  accountId: number,
+): boolean {
+  return viewer.type === "PARENT" && viewer.id === accountId;
+}
+
+// Email, phone and address. Name changes go through staff.
+export async function updateParentProfile(
+  viewer: AccountSummary,
+  accountId: number,
+  changes: ParentProfileChanges,
+): Promise<
+  | { ok: true; profile: ParentProfileView }
+  | { ok: false; reason: "INVALID"; errors: FieldErrors }
+  | Denied
+> {
+  if (!canEditParentProfile(viewer, accountId)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+
+  const email = normalizeEmail(changes.email);
+  const phone = parsePhone(changes.phone);
+  const address = changes.address.trim() || null;
+
+  // Check every field before saving so all problems are reported together.
+  const errors: FieldErrors = {};
+  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+    errors.email = "Enter a valid email address, like name@example.com.";
+  } else if (await emailTakenByOther(email, accountId)) {
+    errors.email = EMAIL_TAKEN;
+  }
+  if (phone === undefined) errors.phone = "Enter a 10-digit phone number.";
+  if (address && address.length > MAX_ADDRESS_LENGTH) {
+    errors.address = `Keep the address under ${MAX_ADDRESS_LENGTH} characters.`;
+  }
+  if (Object.keys(errors).length)
+    return { ok: false, reason: "INVALID", errors };
+
+  try {
+    await prisma.account.update({
+      where: { id: accountId },
+      data: {
+        email,
+        parentProfile: { update: { phone: phone ?? null, address } },
+      },
+    });
+  } catch (err) {
+    // Someone claimed the email between the check above and this save.
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      return { ok: false, reason: "INVALID", errors: { email: EMAIL_TAKEN } };
+    }
+    throw err;
+  }
+
+  const profile = await findParentProfile(accountId, "SELF");
   return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }
