@@ -16,6 +16,7 @@ import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { toast } from "react-toastify";
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
+import BrandMark from "../components/BrandMark";
 
 type FieldErrors = {
   email?: string;
@@ -86,9 +87,9 @@ const Login = () => {
             maxWidth: 400,
             p: { xs: 3, sm: 4 },
             borderRadius: 2,
-            boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
           }}>
-          <Typography variant="h5" component="h1">
+          <BrandMark size={72} />
+          <Typography variant="h5" component="h1" sx={{ mt: 2 }}>
             Sign in to SIOS
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 3 }}>

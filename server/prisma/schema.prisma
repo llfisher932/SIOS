@@ -27,6 +27,16 @@ enum StaffRole {
   SUPER_ADMIN
 }
 
+enum FormResponseStatus {
+  URGENT
+  UNREAD
+  REVISIT
+  READ
+  PENDING
+  CONFIRMED
+  DENIED
+}
+
 model Account {
   id                Int           @id @default(autoincrement())
   type              AccountType
@@ -47,6 +57,7 @@ model Account {
 
   passwordResetTokens PasswordResetToken[]
   attendanceRecorded  AttendanceRecord[]
+  formResponses       FormResponse[]
 
   @@map("accounts")
 }
@@ -194,11 +205,59 @@ model AttendanceRecord {
 }
 
 model FormTemplate {
-  id Int @id @default(autoincrement())
-  title String
-  description String
-  createdAt DateTime @default(now())
-  editedAt DateTime @updatedAt
-  
+  id                    Int                    @id @default(autoincrement())
+  title                 String
+  description           String
+  createdAt             DateTime               @default(now())
+  editedAt              DateTime               @updatedAt
+  formTemplateQuestions FormTemplateQuestion[]
+
   @@map("form_templates")
+}
+
+model FormTemplateQuestion {
+  id                  Int                  @id @default(autoincrement())
+  formID              Int
+  formTemplate        FormTemplate         @relation(fields: [formID], references: [id], onDelete:Cascade)
+  questionText        String
+  questionType        Int
+  formTemplateAnswers FormTemplateAnswer[]
+
+  @@map("form_template_questions")
+}
+
+model FormTemplateAnswer {
+  id                   Int                  @id @default(autoincrement())
+  questionID           Int
+  formTemplateQuestion FormTemplateQuestion @relation(fields: [questionID], references: [id], onDelete:Cascade)
+  answerText           String
+
+  @@map("form_template_answers")
+}
+
+model FormResponse {
+  id           Int                @id @default(autoincrement())
+  title        String
+  status       FormResponseStatus @default(PENDING)
+  assignedName String
+  assignedAt   DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  // studentID to attach to student
+  userID       Int
+
+  account               Account                @relation(fields: [userID], references: [id])
+  formResponseQuestions FormResponseQuestion[]
+
+  @@map("form_response")
+}
+
+model FormResponseQuestion {
+  id             Int    @id @default(autoincrement())
+  formResponseid Int
+  questionText   String
+  answerText     String
+
+  formResponses FormResponse @relation(fields: [formResponseid], references: [id], onDelete: Cascade)
+
+  @@map("form_response_question")
 }

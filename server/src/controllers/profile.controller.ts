@@ -8,12 +8,18 @@ const DENIED = {
   NOT_FOUND: { status: 404, error: "That profile wasn't found." },
   SELF: { status: 400, error: "You can't deactivate your own profile." },
   ALREADY_DEACTIVATED: { status: 409, error: "This profile is already deactivated." },
+  CONTACT_NOT_FOUND: { status: 404, error: "That contact wasn't found." },
 } as const;
 
-// Profile ids are account ids; anything else is treated as not found.
-function parseId(req: Request): number | null {
-  const id = Number(req.params.id);
+// Ids must be positive integers; anything else is treated as not found.
+function parsePositiveInt(value: unknown): number | null {
+  const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+// Profile ids are account ids.
+function parseId(req: Request): number | null {
+  return parsePositiveInt(req.params.id);
 }
 
 function sendDenied(res: Response, reason: keyof typeof DENIED) {
@@ -21,10 +27,79 @@ function sendDenied(res: Response, reason: keyof typeof DENIED) {
   res.status(status).json({ error });
 }
 
+type EditResult =
+  | { ok: true; profile: profileModel.ParentProfileView }
+  | { ok: false; reason: "INVALID"; errors: object }
+  | { ok: false; reason: keyof typeof DENIED };
+
+// Invalid fields come back as { errors: { field: message } } so the form can show them inline.
+function sendEditResult(res: Response, result: EditResult) {
+  if (result.ok) {
+    res.json({ profile: result.profile });
+  } else if (result.reason === "INVALID") {
+    res.status(400).json({ error: "Check the highlighted fields.", errors: result.errors });
+  } else {
+    sendDenied(res, result.reason);
+  }
+}
+
 export async function getOwnProfile(_req: Request, res: Response) {
   const result = await profileModel.getOwnProfile(currentAccount(res));
   if (!result.ok) return sendDenied(res, result.reason);
   res.json({ profile: result.profile });
+}
+
+export async function updateOwnProfile(req: Request, res: Response) {
+  const { email, phone, address } = req.body ?? {};
+  if (typeof email !== "string" || typeof phone !== "string" || typeof address !== "string") {
+    res.status(400).json({ error: "Email, phone and address are required." });
+    return;
+  }
+
+  const viewer = currentAccount(res);
+  sendEditResult(res, await profileModel.updateParentProfile(viewer, viewer.id, { email, phone, address }));
+}
+
+// Returns the contact fields if the body has the right types.
+function contactBody(req: Request): profileModel.ContactChanges | null {
+  const { firstName, lastName, relationship, phone, authorizedPickup } = req.body ?? {};
+  const texts = [firstName, lastName, relationship, phone];
+  if (!texts.every((value) => typeof value === "string") || typeof authorizedPickup !== "boolean") return null;
+  return { firstName, lastName, relationship, phone, authorizedPickup };
+}
+
+const BAD_CONTACT = "First name, last name, relationship, phone and pickup permission are required.";
+
+export async function addOwnContact(req: Request, res: Response) {
+  const changes = contactBody(req);
+  if (!changes) {
+    res.status(400).json({ error: BAD_CONTACT });
+    return;
+  }
+
+  const viewer = currentAccount(res);
+  sendEditResult(res, await profileModel.addContact(viewer, viewer.id, changes));
+}
+
+export async function updateOwnContact(req: Request, res: Response) {
+  const contactId = parsePositiveInt(req.params.contactId);
+  if (!contactId) return sendDenied(res, "CONTACT_NOT_FOUND");
+  const changes = contactBody(req);
+  if (!changes) {
+    res.status(400).json({ error: BAD_CONTACT });
+    return;
+  }
+
+  const viewer = currentAccount(res);
+  sendEditResult(res, await profileModel.updateContact(viewer, viewer.id, contactId, changes));
+}
+
+export async function removeOwnContact(req: Request, res: Response) {
+  const contactId = parsePositiveInt(req.params.contactId);
+  if (!contactId) return sendDenied(res, "CONTACT_NOT_FOUND");
+
+  const viewer = currentAccount(res);
+  sendEditResult(res, await profileModel.removeContact(viewer, viewer.id, contactId));
 }
 
 const TYPES = ["PARENT", "STAFF"] as const;

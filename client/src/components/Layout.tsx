@@ -29,7 +29,7 @@ const Layout = () => {
     <div className="App">
       <AppBar position="static" elevation={0} sx={{ bgcolor: brand.black, borderBottom: `3px solid ${brand.red}` }}>
         <Toolbar sx={{ gap: 1.5, minHeight: { xs: 56 } }}>
-          <BrandMark />
+          <BrandMark onDark />
           <Typography component="span" sx={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "0.04em" }}>
             SIOS
           </Typography>
@@ -56,7 +56,7 @@ const Layout = () => {
                     : []
                 }
               />
-              <NavMenu label="Forms" items={[{ label: "Mange Form Templates", to: "/formTemplates"}]} />
+              <NavMenu label="Forms" items={[{ label: "Form Responses", to: "/formdata" }, { label: "Mange Form Templates", to: "/formTemplates"}]} />
               {canViewOtherProfiles(account) && (
                 <NavMenu label="Profile Management" items={[{ label: "Profile search", to: "/profiles" }]} />
               )}

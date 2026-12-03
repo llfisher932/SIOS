@@ -9,12 +9,14 @@ import Forgotpassreset from "./views/Forgotpassreset";
 import Home from "./views/Home";
 import ProfileSearch from "./views/ProfileSearch";
 import ProfileDetail from "./views/ProfileDetail";
+import FormResponseBrowser from "./views/FormResponseBrowser";
 import FormTemplateList from "./views/FormTemplateList"
 import FormTemplateManager from "./views/FormTemplateManager";
 import StudentDirectory from "./views/StudentDirectory";
 import StudentDetail from "./views/StudentDetail";
 import StudentForm from "./views/StudentForm";
 import TakeAttendance from "./views/TakeAttendance";
+import FormResponseView from "./views/FormResponseView";
 
 function App() {
   return (
@@ -33,6 +35,9 @@ function App() {
               <Route path="/profile" element={<ProfileDetail />} />
               <Route path="/profiles" element={<ProfileSearch />} />
               <Route path="/profiles/:id" element={<ProfileDetail />} />
+              
+              <Route path="/formdata" element={<FormResponseBrowser />} />
+              <Route path="/formdata/:id" element={<FormResponseView />} />
 
               <Route path="/students" element={<StudentDirectory />} />
               <Route path="/students/attendance" element={<TakeAttendance />} />

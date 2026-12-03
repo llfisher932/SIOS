@@ -82,7 +82,6 @@ const Forgotpassreset = () => {
             maxWidth: 400,
             p: { xs: 3, sm: 4 },
             borderRadius: 2,
-            boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
           }}>
           <Typography variant="h5" component="h1">
             Choose a new password

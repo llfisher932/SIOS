@@ -8,6 +8,7 @@ import profileRouter from "./router/profile.router.js";
 import formTemplateRouter from "./router/formTemplate.router.js"
 import studentRouter from "./router/student.router.js";
 import attendanceRouter from "./router/attendance.router.js";
+import formResponseRouter from "./router/formResponse.router.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -30,6 +31,7 @@ api.use("/profiles", profileRouter);
 api.use("/formTemplates", formTemplateRouter);
 api.use("/students", studentRouter);
 api.use("/attendance", attendanceRouter);
+api.use("/formResponse", formResponseRouter);
 app.use("/api", api);
 
 app.use(notFound);
