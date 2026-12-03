@@ -1,6 +1,8 @@
 // Same-origin by default: Vercel and the Vite dev proxy both route /api/* to the server.
 const API_URL = `${import.meta.env.VITE_API_URL ?? ""}/api`;
 
+import type {FormTemplate} from "../components/formTemplate/FormInterfaces.tsx";
+
 export type Account = {
   id: number;
   type: "STAFF" | "PARENT";
@@ -174,16 +176,6 @@ export async function deactivateProfile(accountId: number): Promise<ParentProfil
   return profile;
 }
 
-// FormTemplates:
-
-export type FormTemplate = {
-  id: number;
-  title: string;
-  description: string;
-  createdAt: string;
-  editedAt: string;
-};
-
 export type CreatedFormTemplate = {
   title: string;
   description: string;
@@ -199,7 +191,7 @@ export async function getAllForms(): Promise<FormTemplate[]> {
   return formTemplates;
 }
 
-export async function updateFormTemplate(id: number, template: CreatedFormTemplate): Promise<FormTemplate> {
+export async function updateFormTemplate(id: number, template: FormTemplate): Promise<FormTemplate> {
   return request<FormTemplate>(`/formTemplates/manager/${id}`, {
     method: "PUT",
     body: JSON.stringify(template),

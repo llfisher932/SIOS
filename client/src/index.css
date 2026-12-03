@@ -91,3 +91,91 @@ body {
   row-gap: 20px;
 }
 
+.templateQuestionHeader{
+  display:flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+
+  width: 100%;
+  height: 50px;
+  margin-bottom: 10px;
+
+  border-bottom: 1px solid #99a2a5;
+}
+
+.templateQuestionMain{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  
+  width: 100%;
+  padding: 10px 20px;
+  margin-bottom: 20px;
+
+  border-style: solid;
+  border: 1px solid #99a2a5;
+  border-radius: 10px;
+}
+
+.templateQuestionTitle{
+  
+  width: 100%;
+}
+
+.templateAnswerMain{
+  display:flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+
+  width: 80%;
+  padding: 5px 0px;
+
+  
+}
+
+.deleteButton{
+  color:#818294;
+  background-color: transparent;
+  border: none;
+}
+.deleteButton:hover{
+  color:#444a4e;
+  cursor: pointer;
+}
+
+.modalPopup{
+  display: flex;
+  justify-content: center;
+  justify-self: center;
+  align-items: center;
+  flex-direction: column;
+
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: 30%;
+  background-color: #ffffff;
+  border: 2px solid #545357;
+  border-radius: 10px;
+  padding: 2%;
+}
+
+.buttonRow{
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex-direction: row;
+
+  width: 100%
+}
+
+.truncate {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
