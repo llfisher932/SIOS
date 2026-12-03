@@ -73,8 +73,6 @@ const FormTemplateList = () => {
     const closeModal = () => {
         setModalOpen(false)
     }
-    
-    let content; //content for the form results
 
     return(
         
@@ -92,7 +90,7 @@ const FormTemplateList = () => {
                         boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",}}>
 
                         <div className = "pageDiv">
-                            {content = templates.length > 0 ? templates.map((template =>(
+                            {templates.length > 0 ? templates.map((template =>(
                                 <div key={template.id}>
                                 <FormResult 
                                     
