@@ -18,14 +18,26 @@ type Props = {
   title: string;
   description: string;
   submitLabel: string;
+  // e.g. until something is picked.
+  submitDisabled?: boolean;
   // Throw to keep the dialog open. Field errors go to onFieldErrors; anything else shows above the buttons.
   onSubmit: () => Promise<void>;
-  onFieldErrors: (errors: Record<string, string>) => void;
+  onFieldErrors?: (errors: Record<string, string>) => void;
   children: ReactNode;
 };
 
 // A modal form with Cancel and a submit button. The caller owns the fields.
-const FormDialog = ({ open, onClose, title, description, submitLabel, onSubmit, onFieldErrors, children }: Props) => {
+const FormDialog = ({
+  open,
+  onClose,
+  title,
+  description,
+  submitLabel,
+  submitDisabled,
+  onSubmit,
+  onFieldErrors,
+  children,
+}: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,7 +54,7 @@ const FormDialog = ({ open, onClose, title, description, submitLabel, onSubmit, 
     try {
       await onSubmit();
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fieldErrors).length) {
+      if (onFieldErrors && err instanceof ApiError && Object.keys(err.fieldErrors).length) {
         onFieldErrors(err.fieldErrors);
       } else {
         setError(err instanceof Error ? err.message : "Couldn't save your changes.");
@@ -71,7 +83,7 @@ const FormDialog = ({ open, onClose, title, description, submitLabel, onSubmit, 
           <Button variant="outlined" color="inherit" onClick={close} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" variant="contained" disabled={submitting}>
+          <Button type="submit" variant="contained" disabled={submitting || submitDisabled}>
             {submitting ? "Saving…" : submitLabel}
           </Button>
         </DialogActions>

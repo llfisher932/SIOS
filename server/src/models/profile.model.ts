@@ -4,8 +4,10 @@ import type {
   AccountStatus,
   AccountType,
   StaffRole,
+  StudentStatus,
 } from "../generated/prisma/client.js";
 import { normalizeEmail } from "./account.model.js";
+import { canLinkStudents } from "./student.model.js";
 import type { AccountSummary } from "./account.model.js";
 
 // Who is looking decides which fields come back:
@@ -23,6 +25,17 @@ type Contact = {
   authorizedPickup: boolean;
 };
 
+// Enough to recognize the student on the parent's profile.
+type LinkedStudent = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  grade: string | null;
+  program: string;
+  site: string;
+  status: StudentStatus;
+};
+
 export type ParentProfileView = {
   kind: "PARENT";
   accountId: number;
@@ -33,6 +46,7 @@ export type ParentProfileView = {
   address?: string | null;
   status?: AccountStatus;
   contacts: Contact[];
+  students: LinkedStudent[];
 };
 
 export type StaffProfileView = {
@@ -95,6 +109,16 @@ const contactSelect = {
   authorizedPickup: true,
 } as const;
 
+const linkedStudentSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  grade: true,
+  program: true,
+  site: true,
+  status: true,
+} as const;
+
 const accountSelect = {
   email: true,
   status: true,
@@ -131,6 +155,12 @@ async function findParentProfile(
       address: true,
       account: { select: accountSelect },
       contacts: { select: contactSelect, orderBy: { createdAt: "asc" } },
+      // Archived students are hidden everywhere.
+      students: {
+        where: { student: { archivedAt: null } },
+        select: { student: { select: linkedStudentSelect } },
+        orderBy: { createdAt: "asc" },
+      },
     },
   });
   if (!profile) return null;
@@ -145,6 +175,7 @@ async function findParentProfile(
     ...(level !== "ADMIN" && { address: profile.address }),
     ...(level === "SUPER_ADMIN" && { status: profile.account.status }),
     contacts: profile.contacts,
+    students: profile.students.map((link) => link.student),
   };
 }
 
@@ -490,4 +521,43 @@ export async function removeContact(
   });
   if (!count) return { ok: false, reason: "CONTACT_NOT_FOUND" };
   return contactResult(accountId);
+}
+
+export async function linkStudent(
+  viewer: AccountSummary,
+  accountId: number,
+  studentId: number,
+): Promise<
+  | { ok: true; profile: ParentProfileView }
+  | { ok: false; reason: "STUDENT_NOT_FOUND" | "PARENT_INACTIVE" }
+  | Denied
+> {
+  if (!canLinkStudents(viewer)) return { ok: false, reason: "FORBIDDEN" };
+
+  const parent = await prisma.parentProfile.findUnique({
+    where: { accountId },
+    select: { account: { select: { status: true } } },
+  });
+  if (!parent) return { ok: false, reason: "NOT_FOUND" };
+  if (parent.account.status === "INACTIVE") {
+    return { ok: false, reason: "PARENT_INACTIVE" };
+  }
+
+  const student = await prisma.student.findFirst({
+    where: { id: studentId, archivedAt: null },
+    select: { id: true },
+  });
+  if (!student) return { ok: false, reason: "STUDENT_NOT_FOUND" };
+
+  // Linking an already linked student changes nothing.
+  await prisma.studentParentLink.upsert({
+    where: {
+      studentId_parentAccountId: { studentId, parentAccountId: accountId },
+    },
+    update: {},
+    create: { studentId, parentAccountId: accountId },
+  });
+
+  const profile = await findParentProfile(accountId, "SUPER_ADMIN");
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }

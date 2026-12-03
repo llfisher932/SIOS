@@ -125,6 +125,18 @@ export type ParentProfile = {
   address?: string | null;
   status?: AccountStatus;
   contacts: Contact[];
+  students: LinkedStudent[];
+};
+
+// A student as shown on a parent's profile.
+export type LinkedStudent = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  grade: string | null;
+  program: string;
+  site: string;
+  status: StudentStatus;
 };
 
 export type StaffProfile = {
@@ -208,6 +220,15 @@ export async function removeMyContact(contactId: number): Promise<ParentProfile>
   return profile;
 }
 
+// Super admins only. Returns the updated profile.
+export async function linkStudent(accountId: number, studentId: number): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/${accountId}/students`, {
+    method: "POST",
+    body: JSON.stringify({ studentId }),
+  });
+  return profile;
+}
+
 export async function deactivateProfile(accountId: number): Promise<ParentProfile | StaffProfile> {
   const { profile } = await request<{ profile: ParentProfile | StaffProfile }>(`/profiles/${accountId}/deactivate`, {
     method: "POST",
@@ -237,6 +258,7 @@ export type StudentListItem = {
   status: StudentStatus;
   updatedAt: string;
   attendanceRate: number | null; // last 30 days; null with no classes yet
+  parents: Omit<StudentParent, "email">[];
 };
 
 export type StudentParent = {
@@ -296,6 +318,10 @@ export type StudentFilters = {
 
 export function canManageStudents(account: Account): boolean {
   return account.role === "ADMIN" || account.role === "SUPER_ADMIN";
+}
+
+export function canLinkStudents(account: Account): boolean {
+  return account.role === "SUPER_ADMIN";
 }
 
 // "S-00042" — the Student ID shown everywhere in the UI.
