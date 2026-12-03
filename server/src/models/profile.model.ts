@@ -73,7 +73,18 @@ export type ParentProfileChanges = {
   address: string;
 };
 
-type FieldErrors = Partial<Record<keyof ParentProfileChanges, string>>;
+export type ContactChanges = {
+  firstName: string;
+  lastName: string;
+  relationship: string;
+  phone: string;
+  authorizedPickup: boolean;
+};
+
+// Undefined means the field is fine; JSON leaves it out.
+type FieldErrors<T = ParentProfileChanges> = Partial<
+  Record<keyof T, string | undefined>
+>;
 
 const contactSelect = {
   id: true,
@@ -367,4 +378,116 @@ export async function updateParentProfile(
 
   const profile = await findParentProfile(accountId, "SELF");
   return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
+}
+
+type ContactResult =
+  | { ok: true; profile: ParentProfileView }
+  | { ok: false; reason: "INVALID"; errors: FieldErrors<ContactChanges> }
+  | { ok: false; reason: "CONTACT_NOT_FOUND" }
+  | Denied;
+
+const MAX_CONTACT_TEXT = 50;
+
+// Returns the problem with a required text field, if any.
+function checkText(value: string, missing: string): string | undefined {
+  if (!value) return missing;
+  if (value.length > MAX_CONTACT_TEXT) {
+    return `Keep this under ${MAX_CONTACT_TEXT} characters.`;
+  }
+}
+
+// Checks every field together so all problems come back at once.
+function parseContact(changes: ContactChanges) {
+  const data = {
+    firstName: changes.firstName.trim(),
+    lastName: changes.lastName.trim(),
+    relationship: changes.relationship.trim(),
+    phone: parsePhone(changes.phone),
+    authorizedPickup: changes.authorizedPickup,
+  };
+
+  const errors: FieldErrors<ContactChanges> = {
+    firstName: checkText(data.firstName, "Enter a first name."),
+    lastName: checkText(data.lastName, "Enter a last name."),
+    relationship: checkText(data.relationship, "Enter the relationship."),
+    phone: data.phone ? undefined : "Enter a 10-digit phone number.",
+  };
+  const { phone } = data;
+  if (Object.values(errors).some(Boolean) || !phone) return { errors };
+  return { data: { ...data, phone } };
+}
+
+// The parent's profile id, if the viewer may edit their contacts.
+async function editableParentProfileId(
+  viewer: AccountSummary,
+  accountId: number,
+): Promise<number | Denied> {
+  if (!canEditParentProfile(viewer, accountId)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+  const profile = await prisma.parentProfile.findUnique({
+    where: { accountId },
+    select: { id: true },
+  });
+  return profile ? profile.id : { ok: false, reason: "NOT_FOUND" };
+}
+
+async function contactResult(accountId: number): Promise<ContactResult> {
+  const profile = await findParentProfile(accountId, "SELF");
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
+}
+
+export async function addContact(
+  viewer: AccountSummary,
+  accountId: number,
+  changes: ContactChanges,
+): Promise<ContactResult> {
+  const parentProfileId = await editableParentProfileId(viewer, accountId);
+  if (typeof parentProfileId !== "number") return parentProfileId;
+
+  const parsed = parseContact(changes);
+  if (!parsed.data) {
+    return { ok: false, reason: "INVALID", errors: parsed.errors };
+  }
+
+  await prisma.contact.create({ data: { ...parsed.data, parentProfileId } });
+  return contactResult(accountId);
+}
+
+// The parentProfileId condition keeps one parent from touching another's contacts.
+export async function updateContact(
+  viewer: AccountSummary,
+  accountId: number,
+  contactId: number,
+  changes: ContactChanges,
+): Promise<ContactResult> {
+  const parentProfileId = await editableParentProfileId(viewer, accountId);
+  if (typeof parentProfileId !== "number") return parentProfileId;
+
+  const parsed = parseContact(changes);
+  if (!parsed.data) {
+    return { ok: false, reason: "INVALID", errors: parsed.errors };
+  }
+
+  const { count } = await prisma.contact.updateMany({
+    where: { id: contactId, parentProfileId },
+    data: parsed.data,
+  });
+  if (!count) return { ok: false, reason: "CONTACT_NOT_FOUND" };
+  return contactResult(accountId);
+}
+
+export async function removeContact(
+  viewer: AccountSummary,
+  accountId: number,
+  contactId: number,
+): Promise<ContactResult> {
+  const parentProfileId = await editableParentProfileId(viewer, accountId);
+  if (typeof parentProfileId !== "number") return parentProfileId;
+
+  const { count } = await prisma.contact.deleteMany({
+    where: { id: contactId, parentProfileId },
+  });
+  if (!count) return { ok: false, reason: "CONTACT_NOT_FOUND" };
+  return contactResult(accountId);
 }

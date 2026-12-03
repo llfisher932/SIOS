@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Box, Chip, Typography } from "@mui/material";
 import { CheckCircle } from "@mui/icons-material";
 import type { Contact } from "../../api/api";
 import PhoneNumber from "./PhoneNumber";
 
-const ContactList = ({ contacts }: { contacts: Contact[] }) => {
+// actions renders buttons at the end of each row, e.g. Edit and Remove.
+const ContactList = ({ contacts, actions }: { contacts: Contact[]; actions?: (contact: Contact) => ReactNode }) => {
   if (contacts.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
@@ -41,6 +43,7 @@ const ContactList = ({ contacts }: { contacts: Contact[] }) => {
           ) : (
             <Chip label="Not authorized for pickup" size="small" variant="outlined" />
           )}
+          {actions && <Box sx={{ display: "flex", gap: 1 }}>{actions(contact)}</Box>}
         </Box>
       ))}
     </Box>

@@ -182,6 +182,32 @@ export async function updateMyParentProfile(changes: ParentProfileChanges): Prom
   return profile;
 }
 
+export type ContactChanges = Omit<Contact, "id">;
+
+// Each responds with the whole profile so the page shows the updated list.
+export async function addMyContact(changes: ContactChanges): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>("/profiles/me/contacts", {
+    method: "POST",
+    body: JSON.stringify(changes),
+  });
+  return profile;
+}
+
+export async function updateMyContact(contactId: number, changes: ContactChanges): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/me/contacts/${contactId}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+  return profile;
+}
+
+export async function removeMyContact(contactId: number): Promise<ParentProfile> {
+  const { profile } = await request<{ profile: ParentProfile }>(`/profiles/me/contacts/${contactId}`, {
+    method: "DELETE",
+  });
+  return profile;
+}
+
 export async function deactivateProfile(accountId: number): Promise<ParentProfile | StaffProfile> {
   const { profile } = await request<{ profile: ParentProfile | StaffProfile }>(`/profiles/${accountId}/deactivate`, {
     method: "POST",
