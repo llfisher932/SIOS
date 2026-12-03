@@ -12,6 +12,10 @@ import ProfileDetail from "./views/ProfileDetail";
 import FormResponseBrowser from "./views/FormResponseBrowser";
 import FormTemplateList from "./views/FormTemplateList"
 import FormTemplateManager from "./views/FormTemplateManager";
+import StudentDirectory from "./views/StudentDirectory";
+import StudentDetail from "./views/StudentDetail";
+import StudentForm from "./views/StudentForm";
+import TakeAttendance from "./views/TakeAttendance";
 import FormResponseView from "./views/FormResponseView";
 
 function App() {
@@ -34,6 +38,11 @@ function App() {
               
               <Route path="/formdata" element={<FormResponseBrowser />} />
               <Route path="/formdata/:id" element={<FormResponseView />} />
+
+              <Route path="/students" element={<StudentDirectory />} />
+              <Route path="/students/attendance" element={<TakeAttendance />} />
+              <Route path="/students/:id" element={<StudentDetail />} />
+              <Route path="/students/:id/edit" element={<StudentForm />} />
 
               <Route path="/formTemplates" element={<FormTemplateList />} />
               <Route path="/formTemplateManager" element={<FormTemplateManager />} />

@@ -83,6 +83,117 @@ await prisma.parentProfile.update({
 });
 console.log("Seeded contacts for parent@sios.test");
 
+// Students from the wireframes. Matched by name + date of birth so reruns don't duplicate them.
+const students = [
+  {
+    firstName: "Jordan",
+    lastName: "Smith",
+    dateOfBirth: new Date("2014-03-12T00:00:00.000Z"),
+    grade: "6th",
+    program: "Youth MMA",
+    site: "Impact",
+    school: "Springfield Middle School",
+    enrollmentDate: new Date("2026-08-15T00:00:00.000Z"),
+    linkParent: true,
+  },
+  {
+    firstName: "Ava",
+    lastName: "Johnson",
+    dateOfBirth: new Date("2018-06-02T00:00:00.000Z"),
+    grade: "3rd",
+    program: "Little Ninjas",
+    site: "Impact",
+    enrollmentDate: new Date("2026-09-01T00:00:00.000Z"),
+    linkParent: true,
+  },
+  {
+    firstName: "Liam",
+    lastName: "Brown",
+    dateOfBirth: new Date("2012-11-23T00:00:00.000Z"),
+    grade: "8th",
+    program: "Youth MMA",
+    site: "Zarephath",
+    enrollmentDate: new Date("2026-07-20T00:00:00.000Z"),
+    linkParent: false,
+  },
+];
+
+for (const { linkParent, ...data } of students) {
+  const existing = await prisma.student.findFirst({
+    where: { firstName: data.firstName, lastName: data.lastName, dateOfBirth: data.dateOfBirth },
+    select: { id: true },
+  });
+  const student = existing
+    ? await prisma.student.update({ where: { id: existing.id }, data })
+    : await prisma.student.create({ data });
+  if (linkParent) {
+    await prisma.studentParentLink.upsert({
+      where: { studentId_parentAccountId: { studentId: student.id, parentAccountId: parent.id } },
+      update: {},
+      create: { studentId: student.id, parentAccountId: parent.id },
+    });
+  }
+  console.log(`Seeded student ${data.firstName} ${data.lastName}${linkParent ? " (linked to parent@sios.test)" : ""}`);
+}
+
+// More scholars in Youth MMA at Impact, so that class has a full roster to take attendance for.
+const classmates = [
+  { firstName: "Noah", lastName: "Wilson", dateOfBirth: "2014-01-09", grade: "6th" },
+  { firstName: "Ethan", lastName: "Moore", dateOfBirth: "2013-08-30", grade: "7th" },
+  { firstName: "Sofia", lastName: "Garcia", dateOfBirth: "2014-04-17", grade: "6th" },
+];
+for (const { dateOfBirth, ...rest } of classmates) {
+  const data = {
+    ...rest,
+    dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
+    program: "Youth MMA",
+    site: "Impact",
+    enrollmentDate: new Date("2026-08-15T00:00:00.000Z"),
+  };
+  const existing = await prisma.student.findFirst({
+    where: { firstName: data.firstName, lastName: data.lastName, dateOfBirth: data.dateOfBirth },
+    select: { id: true },
+  });
+  if (existing) await prisma.student.update({ where: { id: existing.id }, data });
+  else await prisma.student.create({ data });
+  console.log(`Seeded student ${data.firstName} ${data.lastName}`);
+}
+
+// Attendance for the last 8 Tuesday/Thursday classes before today, so rates and the
+// low-attendance highlight have data. Noah and Liam fall under the 75% threshold.
+const P = "PRESENT", A = "ABSENT", L = "LATE", E = "EXCUSED";
+const history: { firstName: string; lastName: string; statuses: ("PRESENT" | "ABSENT" | "LATE" | "EXCUSED")[] }[] = [
+  { firstName: "Jordan", lastName: "Smith", statuses: [P, P, L, P, P, A, P, P] },
+  { firstName: "Ava", lastName: "Johnson", statuses: [P, E, P, P, A, P, P, P] },
+  { firstName: "Liam", lastName: "Brown", statuses: [A, P, A, P, A, P, P, A] },
+  { firstName: "Noah", lastName: "Wilson", statuses: [P, A, P, A, P, E, A, P] },
+  { firstName: "Ethan", lastName: "Moore", statuses: [P, P, P, L, P, P, P, P] },
+  { firstName: "Sofia", lastName: "Garcia", statuses: [P, P, P, P, P, P, L, P] },
+];
+const classDays: Date[] = [];
+const day = new Date();
+day.setUTCHours(0, 0, 0, 0);
+while (classDays.length < 8) {
+  day.setUTCDate(day.getUTCDate() - 1);
+  if (day.getUTCDay() === 2 || day.getUTCDay() === 4) classDays.push(new Date(day));
+}
+const staff = await prisma.account.findUniqueOrThrow({ where: { email: "staff@sios.test" } });
+// Oldest first, so each pattern reads left to right in time.
+const oldestFirst = [...classDays].reverse();
+for (const { firstName, lastName, statuses } of history) {
+  const student = await prisma.student.findFirst({ where: { firstName, lastName, archivedAt: null } });
+  if (!student) continue;
+  for (const [i, date] of oldestFirst.entries()) {
+    const status = statuses[i];
+    if (!status) continue;
+    await prisma.attendanceRecord.upsert({
+      where: { studentId_date: { studentId: student.id, date } },
+      update: { status, recordedById: staff.id },
+      create: { studentId: student.id, date, status, recordedById: staff.id },
+    });
+  }
+}
+console.log("Seeded attendance for the last 8 classes");
 // Dummy Form Responses
 
 console.log("Clearing pre-existing form response info...")

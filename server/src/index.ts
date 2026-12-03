@@ -6,6 +6,8 @@ import loginRouter from "./router/login.router.js";
 import passwordRouter from "./router/password.router.js";
 import profileRouter from "./router/profile.router.js";
 import formTemplateRouter from "./router/formTemplate.router.js"
+import studentRouter from "./router/student.router.js";
+import attendanceRouter from "./router/attendance.router.js";
 import formResponseRouter from "./router/formResponse.router.js";
 
 const app = express();
@@ -27,6 +29,8 @@ api.use("/login", loginRouter);
 api.use("/password", passwordRouter);
 api.use("/profiles", profileRouter);
 api.use("/formTemplates", formTemplateRouter);
+api.use("/students", studentRouter);
+api.use("/attendance", attendanceRouter);
 api.use("/formResponse", formResponseRouter);
 app.use("/api", api);
 
