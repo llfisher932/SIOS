@@ -29,7 +29,7 @@ const Layout = () => {
     <div className="App">
       <AppBar position="static" elevation={0} sx={{ bgcolor: brand.black, borderBottom: `3px solid ${brand.red}` }}>
         <Toolbar sx={{ gap: 1.5, minHeight: { xs: 56 } }}>
-          <BrandMark />
+          <BrandMark onDark />
           <Typography component="span" sx={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "0.04em" }}>
             SIOS
           </Typography>

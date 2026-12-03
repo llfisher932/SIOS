@@ -117,7 +117,6 @@ const FormResponseView = () => {
                     maxWidth: 1280,
                     p: { xs: 3, sm: 4 },
                     borderRadius: 2,
-                    boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
               }}>
                 <Typography variant="body1" color="text.primary" sx={{ mb: 4 }}>
                   <b>{index+1}. {formResponseQuestion.questionText}</b>

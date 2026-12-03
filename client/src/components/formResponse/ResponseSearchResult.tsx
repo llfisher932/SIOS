@@ -1,6 +1,7 @@
 import { Button, Paper, Stack } from "@mui/material";
 import { Link } from "react-router";
 import type { FormResponsePreview } from "../../api/api";
+import { cardShadow } from "../../theme";
 
 const ResponseSearchResult = ({responses} : {responses: FormResponsePreview[]}) => {
     return (
@@ -12,7 +13,7 @@ const ResponseSearchResult = ({responses} : {responses: FormResponsePreview[]}) 
                         width: "100%",
                         p: { xs: 1, sm: 1 },
                         borderRadius: 1,
-                        boxShadow: "0 1px 3px rgba(31, 28, 26, 0.06)",
+                        boxShadow: cardShadow,
                     }}>
                     
                     <Stack spacing={0} direction="row" sx={{
