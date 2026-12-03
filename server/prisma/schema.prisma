@@ -124,13 +124,34 @@ model PasswordResetToken {
 }
 
 model FormTemplate {
-  id          Int      @id @default(autoincrement())
-  title       String
-  description String
-  createdAt   DateTime @default(now())
-  editedAt    DateTime @updatedAt
+  id                    Int                    @id @default(autoincrement())
+  title                 String
+  description           String
+  createdAt             DateTime               @default(now())
+  editedAt              DateTime               @updatedAt
+  formTemplateQuestions FormTemplateQuestion[]
 
   @@map("form_templates")
+}
+
+model FormTemplateQuestion {
+  id                  Int                  @id @default(autoincrement())
+  formID              Int
+  formTemplate        FormTemplate         @relation(fields: [formID], references: [id], onDelete:Cascade)
+  questionText        String
+  questionType        Int
+  formTemplateAnswers FormTemplateAnswer[]
+
+  @@map("form_template_questions")
+}
+
+model FormTemplateAnswer {
+  id                   Int                  @id @default(autoincrement())
+  questionID           Int
+  formTemplateQuestion FormTemplateQuestion @relation(fields: [questionID], references: [id], onDelete:Cascade)
+  answerText           String
+
+  @@map("form_template_answers")
 }
 
 model FormResponse {
