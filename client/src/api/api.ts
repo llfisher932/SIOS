@@ -254,7 +254,7 @@ export async function deactivateProfile(accountId: number): Promise<ParentProfil
 }
 
 // site and team are optional: send "" to leave them blank.
-export type NewStaffProfile = {
+export type StaffProfileInput = {
   role: StaffRole;
   firstName: string;
   lastName: string;
@@ -266,11 +266,19 @@ export type NewStaffProfile = {
 // temporaryPassword is only ever returned here. emailSent is false if the welcome email didn't go out.
 export type CreatedStaffProfile = { profile: StaffProfile; temporaryPassword: string; emailSent: boolean };
 
-export async function createStaffProfile(input: NewStaffProfile): Promise<CreatedStaffProfile> {
+export async function createStaffProfile(input: StaffProfileInput): Promise<CreatedStaffProfile> {
   return request<CreatedStaffProfile>("/profiles/staff", {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export async function updateStaffProfile(accountId: number, input: StaffProfileInput): Promise<StaffProfile> {
+  const { profile } = await request<{ profile: StaffProfile }>(`/profiles/staff/${accountId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return profile;
 }
 
 export type StudentStatus = "ACTIVE" | "INACTIVE";

@@ -11,6 +11,7 @@ const DENIED = {
   CONTACT_NOT_FOUND: { status: 404, error: "That contact wasn't found." },
   STUDENT_NOT_FOUND: { status: 404, error: "That student wasn't found." },
   PARENT_INACTIVE: { status: 409, error: "This profile is deactivated, so students can't be linked to it." },
+  STAFF_INACTIVE: { status: 409, error: "This profile is deactivated, so it can't be edited." },
   NOT_LINKED: { status: 404, error: "That student isn't linked to this profile." },
 } as const;
 
@@ -173,15 +174,35 @@ export async function deactivateProfile(req: Request, res: Response) {
   res.json({ profile: updated.profile });
 }
 
-export async function createStaffProfile(req: Request, res: Response) {
+// Returns the staff fields if the body has the right types.
+function staffBody(req: Request): profileModel.StaffProfileInput | null {
   const { firstName, lastName, email, site, team } = req.body ?? {};
   const role = pick(req.body?.role, ROLES);
-  if (!role || ![firstName, lastName, email, site, team].every((value) => typeof value === "string")) {
-    res.status(400).json({ error: "Role, first name, last name, email, site and team are required." });
+  const texts = [firstName, lastName, email, site, team];
+  if (!role || !texts.every((value) => typeof value === "string")) return null;
+  return { role, firstName, lastName, email, site, team };
+}
+
+const BAD_STAFF = "Role, first name, last name, email, site and team are required.";
+
+export async function createStaffProfile(req: Request, res: Response) {
+  const input = staffBody(req);
+  if (!input) {
+    res.status(400).json({ error: BAD_STAFF });
     return;
   }
 
-  const viewer = currentAccount(res);
-  const result = await profileModel.createStaffProfile(viewer, { role, firstName, lastName, email, site, team });
-  sendEditResult(res, result, 201);
+  sendEditResult(res, await profileModel.createStaffProfile(currentAccount(res), input), 201);
+}
+
+export async function updateStaffProfile(req: Request, res: Response) {
+  const accountId = parseId(req);
+  if (!accountId) return sendDenied(res, "NOT_FOUND");
+  const input = staffBody(req);
+  if (!input) {
+    res.status(400).json({ error: BAD_STAFF });
+    return;
+  }
+
+  sendEditResult(res, await profileModel.updateStaffProfile(currentAccount(res), accountId, input));
 }

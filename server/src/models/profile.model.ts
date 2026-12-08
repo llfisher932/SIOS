@@ -590,13 +590,19 @@ export async function unlinkStudent(
   return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }
 
-export type NewStaffProfile = {
+export type StaffProfileInput = {
   role: StaffRole;
   firstName: string;
   lastName: string;
   email: string;
   site: string;
   team: string;
+};
+
+type InvalidStaff = {
+  ok: false;
+  reason: "INVALID";
+  errors: FieldErrors<StaffProfileInput>;
 };
 
 export function canCreateStaffProfiles(viewer: AccountSummary): boolean {
@@ -608,11 +614,31 @@ function checkOptionalText(value: string | null): string | undefined {
   return value === null ? undefined : checkText(value, "");
 }
 
+// accountId is the account being edited; leave it out for a new account.
+async function parseStaff(input: StaffProfileInput, accountId?: number) {
+  const data = {
+    role: input.role,
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    email: normalizeEmail(input.email),
+    site: input.site.trim() || null,
+    team: input.team.trim() || null,
+  };
+  const errors: FieldErrors<StaffProfileInput> = {
+    firstName: checkText(data.firstName, "Enter a first name."),
+    lastName: checkText(data.lastName, "Enter a last name."),
+    email: await checkEmail(data.email, accountId),
+    site: checkOptionalText(data.site),
+    team: checkOptionalText(data.team),
+  };
+  return Object.values(errors).some(Boolean) ? { errors } : { data };
+}
+
 // The account gets a temporary password, which is emailed to the new staff member and
 // returned once for the super admin to pass on. They must replace it when they first sign in.
 export async function createStaffProfile(
   viewer: AccountSummary,
-  input: NewStaffProfile,
+  input: StaffProfileInput,
 ): Promise<
   | {
       ok: true;
@@ -620,47 +646,27 @@ export async function createStaffProfile(
       temporaryPassword: string;
       emailSent: boolean;
     }
-  | { ok: false; reason: "INVALID"; errors: FieldErrors<NewStaffProfile> }
+  | InvalidStaff
   | Denied
 > {
   if (!canCreateStaffProfiles(viewer)) {
     return { ok: false, reason: "FORBIDDEN" };
   }
 
-  const data = {
-    firstName: input.firstName.trim(),
-    lastName: input.lastName.trim(),
-    email: normalizeEmail(input.email),
-    site: input.site.trim() || null,
-    team: input.team.trim() || null,
-  };
-  const errors: FieldErrors<NewStaffProfile> = {
-    firstName: checkText(data.firstName, "Enter a first name."),
-    lastName: checkText(data.lastName, "Enter a last name."),
-    email: await checkEmail(data.email),
-    site: checkOptionalText(data.site),
-    team: checkOptionalText(data.team),
-  };
-  if (Object.values(errors).some(Boolean)) {
-    return { ok: false, reason: "INVALID", errors };
-  }
+  const { data, errors } = await parseStaff(input);
+  if (!data) return { ok: false, reason: "INVALID", errors };
+  const { email, ...profileData } = data;
 
   const temporaryPassword = generateTemporaryPassword();
   let accountId: number;
   try {
     ({ id: accountId } = await createAccount({
       type: "STAFF",
-      email: data.email,
+      email,
       passwordHash: await hashPassword(temporaryPassword),
       status: "ACTIVE",
       mustChangePassword: true,
-      profile: {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        role: input.role,
-        site: data.site,
-        team: data.team,
-      },
+      profile: profileData,
     }));
   } catch (err) {
     if (isEmailConflict(err)) {
@@ -670,7 +676,7 @@ export async function createStaffProfile(
   }
 
   const emailSent = await sendStaffWelcomeEmail(
-    data.email,
+    email,
     data.firstName,
     temporaryPassword,
     `staff-welcome/${accountId}`,
@@ -679,4 +685,56 @@ export async function createStaffProfile(
   return profile
     ? { ok: true, profile, temporaryPassword, emailSent }
     : { ok: false, reason: "NOT_FOUND" };
+}
+
+// Super admins edit other staff, not themselves, so there's always a super admin left.
+function canEditStaffProfile(
+  viewer: AccountSummary,
+  accountId: number,
+): boolean {
+  return viewerRole(viewer) === "SUPER_ADMIN" && viewer.id !== accountId;
+}
+
+export async function updateStaffProfile(
+  viewer: AccountSummary,
+  accountId: number,
+  input: StaffProfileInput,
+): Promise<
+  | { ok: true; profile: StaffProfileView }
+  | InvalidStaff
+  | { ok: false; reason: "STAFF_INACTIVE" }
+  | Denied
+> {
+  if (!canEditStaffProfile(viewer, accountId)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+
+  const account = await prisma.account.findUnique({
+    where: { id: accountId, type: "STAFF" },
+    select: { status: true },
+  });
+  if (!account) return { ok: false, reason: "NOT_FOUND" };
+  if (account.status === "INACTIVE") {
+    return { ok: false, reason: "STAFF_INACTIVE" };
+  }
+
+  const { data, errors } = await parseStaff(input, accountId);
+  if (!data) return { ok: false, reason: "INVALID", errors };
+  const { email, ...profileData } = data;
+
+  try {
+    await prisma.account.update({
+      // The status condition stops a simultaneous deactivation from getting its email back.
+      where: { id: accountId, status: { not: "INACTIVE" } },
+      data: { email, staffProfile: { update: profileData } },
+    });
+  } catch (err) {
+    if (isEmailConflict(err)) {
+      return { ok: false, reason: "INVALID", errors: { email: EMAIL_TAKEN } };
+    }
+    throw err;
+  }
+
+  const profile = await findStaffProfile(accountId, "SUPER_ADMIN");
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }

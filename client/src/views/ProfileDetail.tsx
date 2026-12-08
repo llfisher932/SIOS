@@ -12,6 +12,7 @@ import {
   unlinkStudent,
   updateMyContact,
   updateMyParentProfile,
+  updateStaffProfile,
 } from "../api/api";
 import type { Contact, LinkedStudent, ParentProfile, StaffProfile } from "../api/api";
 import { useAuth } from "../auth/AuthContext";
@@ -21,6 +22,7 @@ import ParentProfileCard from "../components/profile/ParentProfileCard";
 import StaffProfileCard from "../components/profile/StaffProfileCard";
 import DeactivateProfile from "../components/profile/DeactivateProfile";
 import EditParentProfile from "../components/profile/EditParentProfile";
+import EditStaffProfile from "../components/profile/EditStaffProfile";
 import ContactFormDialog from "../components/profile/ContactFormDialog";
 import RemoveContact from "../components/profile/RemoveContact";
 import LinkStudentDialog from "../components/profile/LinkStudentDialog";
@@ -55,7 +57,7 @@ const ProfileDetail = () => {
     id ? `${p.firstName} ${p.lastName}` : `Hello, ${p.firstName} ${p.lastName}`;
 
   // Never on your own profile, even when opened by id.
-  const canDeactivate =
+  const canManage =
     account?.role === "SUPER_ADMIN" &&
     profile !== null &&
     profile.accountId !== account.id &&
@@ -70,8 +72,17 @@ const ProfileDetail = () => {
 
   // Parents edit their own profile at /profile.
   const canEditOwn = !id && profile?.kind === "PARENT";
-  const actions = canDeactivate ? (
-    <DeactivateProfile profile={profile} onDeactivated={setProfile} />
+  const actions = canManage ? (
+    <>
+      {profile.kind === "STAFF" && (
+        <EditStaffProfile
+          profile={profile}
+          save={(changes) => updateStaffProfile(profile.accountId, changes)}
+          onSaved={setProfile}
+        />
+      )}
+      <DeactivateProfile profile={profile} onDeactivated={setProfile} />
+    </>
   ) : (
     canEditOwn && <EditParentProfile profile={profile} save={updateMyParentProfile} onSaved={savedOwnProfile} />
   );

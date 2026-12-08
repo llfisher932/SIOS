@@ -12,6 +12,7 @@ router.patch("/me/contacts/:contactId", profileController.updateOwnContact);
 router.delete("/me/contacts/:contactId", profileController.removeOwnContact);
 router.get("/", profileController.searchProfiles);
 router.post("/staff", profileController.createStaffProfile);
+router.patch("/staff/:id", profileController.updateStaffProfile);
 router.get("/:id", profileController.getProfile);
 router.post("/:id/students", profileController.linkStudent);
 router.delete("/:id/students/:studentId", profileController.unlinkStudent);
