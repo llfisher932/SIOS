@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, IconButton, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
-import { Close, Search } from "@mui/icons-material";
-import { searchProfiles } from "../api/api";
+import { Add, Close, Search } from "@mui/icons-material";
+import { Link as RouterLink } from "react-router";
+import { canCreateStaffProfiles, searchProfiles } from "../api/api";
 import type { ProfileFilters, ProfileListItem } from "../api/api";
 import { useAuth } from "../auth/AuthContext";
 import PageShell from "../components/PageShell";
@@ -44,7 +45,16 @@ const ProfileSearch = () => {
 
   return (
     <PageShell>
-      <ProfileCard title="Profile search">
+      <ProfileCard
+        title="Profile search"
+        actions={
+          account &&
+          canCreateStaffProfiles(account) && (
+            <Button component={RouterLink} to="/profiles/new" variant="outlined" size="small" startIcon={<Add />}>
+              Create Staff Profile
+            </Button>
+          )
+        }>
         <TextField
           fullWidth
           placeholder="Search by name or email"

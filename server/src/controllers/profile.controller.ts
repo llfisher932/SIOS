@@ -11,6 +11,7 @@ const DENIED = {
   CONTACT_NOT_FOUND: { status: 404, error: "That contact wasn't found." },
   STUDENT_NOT_FOUND: { status: 404, error: "That student wasn't found." },
   PARENT_INACTIVE: { status: 409, error: "This profile is deactivated, so students can't be linked to it." },
+  STAFF_INACTIVE: { status: 409, error: "This profile is deactivated, so it can't be edited." },
   NOT_LINKED: { status: 404, error: "That student isn't linked to this profile." },
 } as const;
 
@@ -31,14 +32,15 @@ function sendDenied(res: Response, reason: keyof typeof DENIED) {
 }
 
 type EditResult =
-  | { ok: true; profile: profileModel.ParentProfileView }
+  | { ok: true; profile: object }
   | { ok: false; reason: "INVALID"; errors: object }
   | { ok: false; reason: keyof typeof DENIED };
 
 // Invalid fields come back as { errors: { field: message } } so the form can show them inline.
-function sendEditResult(res: Response, result: EditResult) {
+function sendEditResult(res: Response, result: EditResult, status = 200) {
   if (result.ok) {
-    res.json({ profile: result.profile });
+    const { ok: _ok, ...body } = result;
+    res.status(status).json(body);
   } else if (result.reason === "INVALID") {
     res.status(400).json({ error: "Check the highlighted fields.", errors: result.errors });
   } else {
@@ -107,6 +109,7 @@ export async function removeOwnContact(req: Request, res: Response) {
 
 const TYPES = ["PARENT", "STAFF"] as const;
 const STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
+const ROLES = ["STAFF", "ADMIN", "SUPER_ADMIN"] as const;
 
 // Returns the value only if it's one of the allowed options.
 function pick<T extends string>(value: unknown, options: readonly T[]): T | undefined {
@@ -169,4 +172,37 @@ export async function deactivateProfile(req: Request, res: Response) {
   const updated = await profileModel.getProfile(viewer, accountId);
   if (!updated.ok) return sendDenied(res, updated.reason);
   res.json({ profile: updated.profile });
+}
+
+// Returns the staff fields if the body has the right types.
+function staffBody(req: Request): profileModel.StaffProfileInput | null {
+  const { firstName, lastName, email, site, team } = req.body ?? {};
+  const role = pick(req.body?.role, ROLES);
+  const texts = [firstName, lastName, email, site, team];
+  if (!role || !texts.every((value) => typeof value === "string")) return null;
+  return { role, firstName, lastName, email, site, team };
+}
+
+const BAD_STAFF = "Role, first name, last name, email, site and team are required.";
+
+export async function createStaffProfile(req: Request, res: Response) {
+  const input = staffBody(req);
+  if (!input) {
+    res.status(400).json({ error: BAD_STAFF });
+    return;
+  }
+
+  sendEditResult(res, await profileModel.createStaffProfile(currentAccount(res), input), 201);
+}
+
+export async function updateStaffProfile(req: Request, res: Response) {
+  const accountId = parseId(req);
+  if (!accountId) return sendDenied(res, "NOT_FOUND");
+  const input = staffBody(req);
+  if (!input) {
+    res.status(400).json({ error: BAD_STAFF });
+    return;
+  }
+
+  sendEditResult(res, await profileModel.updateStaffProfile(currentAccount(res), accountId, input));
 }

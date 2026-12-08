@@ -15,6 +15,7 @@ export type AccountSummary = {
   firstName: string | null;
   lastName: string | null;
   role: StaffRole | null; // staff only
+  mustChangePassword: boolean;
 };
 
 export type LoginResult =
@@ -33,6 +34,7 @@ function toAccountSummary(account: {
   id: number;
   type: AccountType;
   email: string;
+  mustChangePassword: boolean;
   parentProfile: Name;
   staffProfile: (Name & { role: StaffRole }) | null;
 }): AccountSummary {
@@ -46,6 +48,7 @@ function toAccountSummary(account: {
     lastName: profile?.lastName ?? null,
     role:
       account.type === "STAFF" ? (account.staffProfile?.role ?? null) : null,
+    mustChangePassword: account.mustChangePassword,
   };
 }
 
@@ -95,6 +98,7 @@ export async function getSessionAccount(
       email: true,
       status: true,
       passwordChangedAt: true,
+      mustChangePassword: true,
       ...profileInclude,
     },
   });
@@ -111,25 +115,38 @@ export async function getSessionAccount(
   return toAccountSummary(account);
 }
 
-// Creates the account and its profile together, so an account never exists without a name.
-export async function createAccount(data: {
-  type: AccountType;
+type NewAccount = {
   email: string;
   passwordHash: string;
   status?: AccountStatus;
-  firstName: string;
-  lastName: string;
-}): Promise<AccountSummary> {
-  const { firstName, lastName, ...account } = data;
-  const profile = { create: { firstName, lastName } };
+  mustChangePassword?: boolean;
+} & (
+  | { type: "PARENT"; profile: { firstName: string; lastName: string } }
+  | {
+      type: "STAFF";
+      profile: {
+        firstName: string;
+        lastName: string;
+        role: StaffRole;
+        site: string | null;
+        team: string | null;
+      };
+    }
+);
 
+// Creates the account and its profile together, so an account never exists without a name.
+// Throws Prisma's P2002 error if the email is taken.
+export async function createAccount(
+  data: NewAccount,
+): Promise<AccountSummary> {
+  const { profile: _profile, ...account } = data;
   const created = await prisma.account.create({
     data: {
       ...account,
       email: normalizeEmail(account.email),
-      ...(account.type === "PARENT"
-        ? { parentProfile: profile }
-        : { staffProfile: profile }),
+      ...(data.type === "PARENT"
+        ? { parentProfile: { create: data.profile } }
+        : { staffProfile: { create: data.profile } }),
     },
     include: profileInclude,
   });

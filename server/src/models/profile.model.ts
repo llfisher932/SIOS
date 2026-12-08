@@ -6,8 +6,10 @@ import type {
   StaffRole,
   StudentStatus,
 } from "../generated/prisma/client.js";
-import { normalizeEmail } from "./account.model.js";
+import { createAccount, normalizeEmail } from "./account.model.js";
 import { canLinkStudents } from "./student.model.js";
+import { generateTemporaryPassword, hashPassword } from "../auth/password.js";
+import { sendStaffWelcomeEmail } from "../mail/mailer.js";
 import type { AccountSummary } from "./account.model.js";
 
 // Who is looking decides which fields come back:
@@ -330,12 +332,25 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ADDRESS_LENGTH = 200;
 const EMAIL_TAKEN = "That email is already in use.";
 
-async function emailTakenByOther(email: string, accountId: number) {
+// accountId is the account being edited; leave it out for a new account.
+async function checkEmail(
+  email: string,
+  accountId?: number,
+): Promise<string | undefined> {
+  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+    return "Enter a valid email address, like name@example.com.";
+  }
   const owner = await prisma.account.findUnique({
     where: { email },
     select: { id: true },
   });
-  return owner !== null && owner.id !== accountId;
+  if (owner !== null && owner.id !== accountId) return EMAIL_TAKEN;
+}
+
+function isEmailConflict(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002"
+  );
 }
 
 // Accepts any formatting, e.g. (555) 123-4567 or +1 555 123 4567. Empty clears it.
@@ -375,11 +390,8 @@ export async function updateParentProfile(
 
   // Check every field before saving so all problems are reported together.
   const errors: FieldErrors = {};
-  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-    errors.email = "Enter a valid email address, like name@example.com.";
-  } else if (await emailTakenByOther(email, accountId)) {
-    errors.email = EMAIL_TAKEN;
-  }
+  const emailError = await checkEmail(email, accountId);
+  if (emailError) errors.email = emailError;
   if (phone === undefined) errors.phone = "Enter a 10-digit phone number.";
   if (address && address.length > MAX_ADDRESS_LENGTH) {
     errors.address = `Keep the address under ${MAX_ADDRESS_LENGTH} characters.`;
@@ -397,10 +409,7 @@ export async function updateParentProfile(
     });
   } catch (err) {
     // Someone claimed the email between the check above and this save.
-    if (
-      err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === "P2002"
-    ) {
+    if (isEmailConflict(err)) {
       return { ok: false, reason: "INVALID", errors: { email: EMAIL_TAKEN } };
     }
     throw err;
@@ -578,5 +587,154 @@ export async function unlinkStudent(
   if (!count) return { ok: false, reason: "NOT_LINKED" };
 
   const profile = await findParentProfile(accountId, "SUPER_ADMIN");
+  return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
+}
+
+export type StaffProfileInput = {
+  role: StaffRole;
+  firstName: string;
+  lastName: string;
+  email: string;
+  site: string;
+  team: string;
+};
+
+type InvalidStaff = {
+  ok: false;
+  reason: "INVALID";
+  errors: FieldErrors<StaffProfileInput>;
+};
+
+export function canCreateStaffProfiles(viewer: AccountSummary): boolean {
+  return viewerRole(viewer) === "SUPER_ADMIN";
+}
+
+// Site and team are optional.
+function checkOptionalText(value: string | null): string | undefined {
+  return value === null ? undefined : checkText(value, "");
+}
+
+// accountId is the account being edited; leave it out for a new account.
+async function parseStaff(input: StaffProfileInput, accountId?: number) {
+  const data = {
+    role: input.role,
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    email: normalizeEmail(input.email),
+    site: input.site.trim() || null,
+    team: input.team.trim() || null,
+  };
+  const errors: FieldErrors<StaffProfileInput> = {
+    firstName: checkText(data.firstName, "Enter a first name."),
+    lastName: checkText(data.lastName, "Enter a last name."),
+    email: await checkEmail(data.email, accountId),
+    site: checkOptionalText(data.site),
+    team: checkOptionalText(data.team),
+  };
+  return Object.values(errors).some(Boolean) ? { errors } : { data };
+}
+
+// The account gets a temporary password, which is emailed to the new staff member and
+// returned once for the super admin to pass on. They must replace it when they first sign in.
+export async function createStaffProfile(
+  viewer: AccountSummary,
+  input: StaffProfileInput,
+): Promise<
+  | {
+      ok: true;
+      profile: StaffProfileView;
+      temporaryPassword: string;
+      emailSent: boolean;
+    }
+  | InvalidStaff
+  | Denied
+> {
+  if (!canCreateStaffProfiles(viewer)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+
+  const { data, errors } = await parseStaff(input);
+  if (!data) return { ok: false, reason: "INVALID", errors };
+  const { email, ...profileData } = data;
+
+  const temporaryPassword = generateTemporaryPassword();
+  let accountId: number;
+  try {
+    ({ id: accountId } = await createAccount({
+      type: "STAFF",
+      email,
+      passwordHash: await hashPassword(temporaryPassword),
+      status: "ACTIVE",
+      mustChangePassword: true,
+      profile: profileData,
+    }));
+  } catch (err) {
+    if (isEmailConflict(err)) {
+      return { ok: false, reason: "INVALID", errors: { email: EMAIL_TAKEN } };
+    }
+    throw err;
+  }
+
+  const emailSent = await sendStaffWelcomeEmail(
+    email,
+    data.firstName,
+    temporaryPassword,
+    `staff-welcome/${accountId}`,
+  );
+  const profile = await findStaffProfile(accountId, "SUPER_ADMIN");
+  return profile
+    ? { ok: true, profile, temporaryPassword, emailSent }
+    : { ok: false, reason: "NOT_FOUND" };
+}
+
+// Super admins edit other staff, not themselves, so there's always a super admin left.
+function canEditStaffProfile(
+  viewer: AccountSummary,
+  accountId: number,
+): boolean {
+  return viewerRole(viewer) === "SUPER_ADMIN" && viewer.id !== accountId;
+}
+
+export async function updateStaffProfile(
+  viewer: AccountSummary,
+  accountId: number,
+  input: StaffProfileInput,
+): Promise<
+  | { ok: true; profile: StaffProfileView }
+  | InvalidStaff
+  | { ok: false; reason: "STAFF_INACTIVE" }
+  | Denied
+> {
+  if (!canEditStaffProfile(viewer, accountId)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+
+  const account = await prisma.account.findUnique({
+    where: { id: accountId, type: "STAFF" },
+    select: { status: true },
+  });
+  if (!account) return { ok: false, reason: "NOT_FOUND" };
+  if (account.status === "INACTIVE") {
+    return { ok: false, reason: "STAFF_INACTIVE" };
+  }
+
+  const { data, errors } = await parseStaff(input, accountId);
+  if (!data) return { ok: false, reason: "INVALID", errors };
+  const { email, ...profileData } = data;
+
+  try {
+    await prisma.account.update({
+      // The status condition stops a simultaneous deactivation from getting its email back.
+      where: { id: accountId, status: { not: "INACTIVE" } },
+      data: { email, staffProfile: { update: profileData } },
+    });
+  } catch (err) {
+    if (isEmailConflict(err)) {
+      return { ok: false, reason: "INVALID", errors: { email: EMAIL_TAKEN } };
+    }
+    throw err;
+  }
+
+  const profile = await findStaffProfile(accountId, "SUPER_ADMIN");
   return profile ? { ok: true, profile } : { ok: false, reason: "NOT_FOUND" };
 }

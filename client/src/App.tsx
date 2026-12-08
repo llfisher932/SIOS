@@ -9,6 +9,8 @@ import Forgotpassreset from "./views/Forgotpassreset";
 import Home from "./views/Home";
 import ProfileSearch from "./views/ProfileSearch";
 import ProfileDetail from "./views/ProfileDetail";
+import CreateStaffProfile from "./views/CreateStaffProfile";
+import SetPassword from "./views/SetPassword";
 import FormResponseBrowser from "./views/FormResponseBrowser";
 import FormTemplateList from "./views/FormTemplateList"
 import FormTemplateManager from "./views/FormTemplateManager";
@@ -29,9 +31,11 @@ function App() {
             <Route path="/reset-password" element={<Forgotpassreset />} />
 
             <Route element={<RequireAuth />}>
+              <Route path="/set-password" element={<SetPassword />} />
               <Route path="/home" element={<Home />} />
               <Route path="/profile" element={<ProfileDetail />} />
               <Route path="/profiles" element={<ProfileSearch />} />
+              <Route path="/profiles/new" element={<CreateStaffProfile />} />
               <Route path="/profiles/:id" element={<ProfileDetail />} />
               
               <Route path="/formdata" element={<FormResponseBrowser />} />

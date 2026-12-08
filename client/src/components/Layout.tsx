@@ -7,7 +7,7 @@ import BrandMark from "./BrandMark";
 import NavMenu from "./NavMenu";
 import { brand } from "../theme";
 import { useAuth } from "../auth/AuthContext";
-import { canViewOtherProfiles, displayName } from "../api/api";
+import { canCreateStaffProfiles, canViewOtherProfiles, displayName } from "../api/api";
 
 const Layout = () => {
   const { account, logout } = useAuth();
@@ -54,7 +54,7 @@ const Layout = () => {
             Team Nitro MMA SEALTeam
           </Typography>
 
-          {account && (
+          {account && !account.mustChangePassword && (
             <Box
               component="nav"
               sx={{ display: "flex", gap: 0.5, ml: { xs: 0, sm: 2 }, overflowX: "auto", scrollbarWidth: "none" }}>
@@ -71,7 +71,13 @@ const Layout = () => {
               />
               <NavMenu label="Forms" items={[{ label: "Form Responses", to: "/formdata" }, { label: "Manage Form Templates", to: "/formTemplates"}]} />
               {canViewOtherProfiles(account) && (
-                <NavMenu label="Profile Management" items={[{ label: "Profile search", to: "/profiles" }]} />
+                <NavMenu
+                  label="Profile Management"
+                  items={[
+                    { label: "Profile search", to: "/profiles" },
+                    ...(canCreateStaffProfiles(account) ? [{ label: "Create staff profile", to: "/profiles/new" }] : []),
+                  ]}
+                />
               )}
             </Box>
           )}

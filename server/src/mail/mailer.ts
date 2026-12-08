@@ -11,6 +11,7 @@ type Email = {
 
 // onboarding@resend.dev only delivers to the Resend account owner until a domain is verified.
 const EMAIL_FROM = process.env.EMAIL_FROM ?? "SIOS <onboarding@resend.dev>";
+export const APP_URL = process.env.APP_URL ?? "http://localhost:5173";
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 const RETRY_DELAY_MS = 1000;
@@ -76,6 +77,30 @@ export async function sendPasswordResetEmail(
       resetLink,
       "",
       "If you didn't ask for this, you can ignore this email. Your password won't change.",
+    ].join("\n"),
+    idempotencyKey,
+  });
+}
+
+export async function sendStaffWelcomeEmail(
+  to: string,
+  firstName: string,
+  temporaryPassword: string,
+  idempotencyKey: string,
+): Promise<boolean> {
+  return sendEmail({
+    to,
+    subject: "Your SIOS account",
+    text: [
+      `Hi ${firstName},`,
+      "",
+      "A Team Nitro administrator created a SIOS account for you.",
+      "",
+      `Sign in at ${APP_URL}/login with:`,
+      `Email: ${to}`,
+      `Temporary password: ${temporaryPassword}`,
+      "",
+      "You'll be asked to choose your own password the first time you sign in.",
     ].join("\n"),
     idempotencyKey,
   });
