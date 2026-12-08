@@ -302,9 +302,6 @@ export type StudentInput = {
   site: string;
   enrollmentDate: string;
   status: StudentStatus;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-  emergencyContactRelationship: string;
   medicalNotes: string;
   parentAccountIds: number[];
 };

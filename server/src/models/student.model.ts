@@ -64,9 +64,6 @@ export type StudentInput = {
   site: string;
   enrollmentDate: Date;
   status: StudentStatus;
-  emergencyContactName: string | null;
-  emergencyContactPhone: string | null;
-  emergencyContactRelationship: string | null;
   medicalNotes: string | null;
   parentAccountIds: number[];
 };

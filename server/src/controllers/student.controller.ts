@@ -42,10 +42,6 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function digitsOnly(value: string): string {
-  return value.replace(/\D/g, "");
-}
-
 // Mirrors the client-side checks; the server is the gatekeeper (see use case 3.4.1).
 function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | { ok: false; error: string } {
   if (typeof body !== "object" || body === null) return { ok: false, error: "Missing request body." };
@@ -69,11 +65,6 @@ function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | {
   const status = pick(b.status, STATUSES);
   if (!status) return { ok: false, error: "Status is required." };
 
-  const emergencyContactPhone = optional(b.emergencyContactPhone);
-  const emergencyDigits = emergencyContactPhone ? digitsOnly(emergencyContactPhone) : null;
-  if (emergencyDigits && emergencyDigits.length !== 10)
-    return { ok: false, error: "Enter a valid 10-digit emergency contact phone number." };
-
   const parentAccountIds = Array.isArray(b.parentAccountIds)
     ? b.parentAccountIds.filter((id): id is number => Number.isInteger(id) && (id as number) > 0)
     : [];
@@ -93,9 +84,6 @@ function parseStudentInput(body: unknown): { ok: true; input: StudentInput } | {
       site,
       enrollmentDate,
       status,
-      emergencyContactName: optional(b.emergencyContactName),
-      emergencyContactPhone: emergencyDigits,
-      emergencyContactRelationship: optional(b.emergencyContactRelationship),
       medicalNotes: optional(b.medicalNotes),
       parentAccountIds,
     },

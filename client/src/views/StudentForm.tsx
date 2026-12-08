@@ -45,8 +45,6 @@ const toOption = (profile: ProfileListItem): ParentOption => ({
   label: `${profile.firstName} ${profile.lastName} (${profile.email})`,
 });
 
-const phoneDigits = (value: string) => value.replace(/\D/g, "");
-
 // Required fields plus the format checks from use case 4.2; the server repeats them all.
 function validate(input: StudentInput): FieldErrors {
   const errors: FieldErrors = {};
@@ -57,8 +55,6 @@ function validate(input: StudentInput): FieldErrors {
   if (!input.program) errors.program = "Pick a program.";
   if (!input.site) errors.site = "Pick a site.";
   if (!input.enrollmentDate) errors.enrollmentDate = "Enter the enrollment date.";
-  if (input.emergencyContactPhone && phoneDigits(input.emergencyContactPhone).length !== 10)
-    errors.emergencyContactPhone = "Enter a valid 10-digit phone number.";
   return errors;
 }
 
@@ -97,9 +93,6 @@ const StudentForm = () => {
           site: student.site,
           enrollmentDate: student.enrollmentDate.slice(0, 10),
           status: student.status,
-          emergencyContactName: student.emergencyContactName ?? "",
-          emergencyContactPhone: student.emergencyContactPhone ?? "",
-          emergencyContactRelationship: student.emergencyContactRelationship ?? "",
           medicalNotes: student.medicalNotes ?? "",
           parentAccountIds: student.parents.map((parent) => parent.accountId),
         });
@@ -155,11 +148,7 @@ const StudentForm = () => {
   const save = async (allowDuplicate: boolean) => {
     setSubmitting(true);
     try {
-      const payload = {
-        ...input,
-        emergencyContactPhone: phoneDigits(input.emergencyContactPhone),
-      };
-      const student = await updateStudent(Number(id), payload, allowDuplicate);
+      const student = await updateStudent(Number(id), input, allowDuplicate);
       toast.success("Changes saved.");
       navigate(`/students/${student.id}`);
     } catch (err) {
@@ -271,13 +260,6 @@ const StudentForm = () => {
             <MenuItem value="ACTIVE">Active</MenuItem>
             <MenuItem value="INACTIVE">Inactive</MenuItem>
           </TextField>
-        </Box>
-
-        {section("Emergency Contact")}
-        <Box sx={row}>
-          <TextField label="Emergency contact name" {...field("emergencyContactName")} />
-          <TextField label="Emergency contact phone" {...field("emergencyContactPhone")} />
-          <TextField label="Relationship" placeholder="e.g. Aunt" {...field("emergencyContactRelationship")} />
         </Box>
 
         {canLink && section("Linked Parent Accounts")}
