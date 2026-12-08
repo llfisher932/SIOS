@@ -31,14 +31,15 @@ function sendDenied(res: Response, reason: keyof typeof DENIED) {
 }
 
 type EditResult =
-  | { ok: true; profile: profileModel.ParentProfileView }
+  | { ok: true; profile: object }
   | { ok: false; reason: "INVALID"; errors: object }
   | { ok: false; reason: keyof typeof DENIED };
 
 // Invalid fields come back as { errors: { field: message } } so the form can show them inline.
-function sendEditResult(res: Response, result: EditResult) {
+function sendEditResult(res: Response, result: EditResult, status = 200) {
   if (result.ok) {
-    res.json({ profile: result.profile });
+    const { ok: _ok, ...body } = result;
+    res.status(status).json(body);
   } else if (result.reason === "INVALID") {
     res.status(400).json({ error: "Check the highlighted fields.", errors: result.errors });
   } else {
@@ -107,6 +108,7 @@ export async function removeOwnContact(req: Request, res: Response) {
 
 const TYPES = ["PARENT", "STAFF"] as const;
 const STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
+const ROLES = ["STAFF", "ADMIN", "SUPER_ADMIN"] as const;
 
 // Returns the value only if it's one of the allowed options.
 function pick<T extends string>(value: unknown, options: readonly T[]): T | undefined {
@@ -169,4 +171,17 @@ export async function deactivateProfile(req: Request, res: Response) {
   const updated = await profileModel.getProfile(viewer, accountId);
   if (!updated.ok) return sendDenied(res, updated.reason);
   res.json({ profile: updated.profile });
+}
+
+export async function createStaffProfile(req: Request, res: Response) {
+  const { firstName, lastName, email, site, team } = req.body ?? {};
+  const role = pick(req.body?.role, ROLES);
+  if (!role || ![firstName, lastName, email, site, team].every((value) => typeof value === "string")) {
+    res.status(400).json({ error: "Role, first name, last name, email, site and team are required." });
+    return;
+  }
+
+  const viewer = currentAccount(res);
+  const result = await profileModel.createStaffProfile(viewer, { role, firstName, lastName, email, site, team });
+  sendEditResult(res, result, 201);
 }

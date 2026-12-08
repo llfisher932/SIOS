@@ -8,7 +8,6 @@ import {
   IconButton,
   InputAdornment,
   Link,
-  Paper,
   TextField,
   Typography,
 } from "@mui/material";
@@ -17,6 +16,7 @@ import { toast } from "react-toastify";
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import BrandMark from "../components/BrandMark";
+import AuthCard from "../components/AuthCard";
 
 type FieldErrors = {
   email?: string;
@@ -76,110 +76,85 @@ const Login = () => {
   if (account) return <Navigate to={redirectTo} replace />;
 
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column", bgcolor: "background.default" }}>
-      <Box
-        component="main"
-        sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", px: 2, py: 4 }}>
-        <Paper
-          variant="outlined"
-          sx={{
-            width: "100%",
-            maxWidth: 400,
-            p: { xs: 3, sm: 4 },
-            borderRadius: 2,
-          }}>
-          <BrandMark size={72} />
-          <Typography variant="h5" component="h1" sx={{ mt: 2 }}>
-            Sign in to SIOS
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 3 }}>
-            Student Impact &amp; Outcomes System
-          </Typography>
+    <AuthCard>
+      <BrandMark size={72} />
+      <Typography variant="h5" component="h1" sx={{ mt: 2 }}>
+        Sign in to SIOS
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 3 }}>
+        Student Impact &amp; Outcomes System
+      </Typography>
 
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <TextField
-              id="login-email"
-              name="email"
-              label="Email"
-              type="email"
-              autoComplete="email"
-              required
-              fullWidth
-              margin="normal"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={!!fieldErrors.email}
-              helperText={fieldErrors.email}
-              disabled={submitting}
-            />
+      <Box component="form" onSubmit={handleSubmit} noValidate>
+        <TextField
+          id="login-email"
+          name="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          fullWidth
+          margin="normal"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={!!fieldErrors.email}
+          helperText={fieldErrors.email}
+          disabled={submitting}
+        />
 
-            <TextField
-              id="login-password"
-              name="password"
-              label="Password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              required
-              fullWidth
-              margin="normal"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={!!fieldErrors.password}
-              helperText={fieldErrors.password}
-              disabled={submitting}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        onClick={() => setShowPassword((s) => !s)}
-                        edge="end">
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
+        <TextField
+          id="login-password"
+          name="password"
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          required
+          fullWidth
+          margin="normal"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={!!fieldErrors.password}
+          helperText={fieldErrors.password}
+          disabled={submitting}
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((s) => !s)}
+                    edge="end">
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
 
-            <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.5 }}>
-              <Link component={RouterLink} to="/forgot-password" variant="body2">
-                Forgot password?
-              </Link>
-            </Box>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.5 }}>
+          <Link component={RouterLink} to="/forgot-password" variant="body2">
+            Forgot password?
+          </Link>
+        </Box>
 
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              size="large"
-              disabled={submitting}
-              startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : undefined}
-              sx={{ mt: 2.5, py: 1.25 }}>
-              {submitting ? "Signing in…" : "Sign in"}
-            </Button>
-          </Box>
-
-          <Divider sx={{ mt: 3, mb: 2 }} />
-          <Typography variant="body2" color="text.secondary">
-            Parent accounts are created by our staff after an application is accepted.
-          </Typography>
-        </Paper>
+        <Button
+          type="submit"
+          variant="contained"
+          fullWidth
+          size="large"
+          disabled={submitting}
+          startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : undefined}
+          sx={{ mt: 2.5, py: 1.25 }}>
+          {submitting ? "Signing in…" : "Sign in"}
+        </Button>
       </Box>
 
-      <Box
-        component="footer"
-        sx={{
-          px: 2,
-          py: 2.5,
-          borderTop: 1,
-          borderColor: "divider",
-          textAlign: "center",
-          color: "text.secondary",
-          fontSize: "0.75rem",
-        }}></Box>
-    </Box>
+      <Divider sx={{ mt: 3, mb: 2 }} />
+      <Typography variant="body2" color="text.secondary">
+        Parent accounts are created by our staff after an application is accepted.
+      </Typography>
+    </AuthCard>
   );
 };
 

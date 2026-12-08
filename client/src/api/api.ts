@@ -10,6 +10,7 @@ export type Account = {
   firstName: string | null;
   lastName: string | null;
   role: StaffRole | null; // staff only
+  mustChangePassword: boolean;
 };
 
 export type StaffRole = "STAFF" | "ADMIN" | "SUPER_ADMIN";
@@ -22,6 +23,10 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
 
 export function canViewOtherProfiles(account: Account): boolean {
   return account.role === "ADMIN" || account.role === "SUPER_ADMIN";
+}
+
+export function canCreateStaffProfiles(account: Account): boolean {
+  return account.role === "SUPER_ADMIN";
 }
 
 // Falls back to email for accounts without a profile.
@@ -101,6 +106,14 @@ export async function resetPassword(token: string, password: string): Promise<st
     body: JSON.stringify({ token, password }),
   });
   return message;
+}
+
+// Replaces the temporary password a new staff account starts with.
+export async function setNewPassword(password: string): Promise<void> {
+  await request<{ account: Account }>("/password/set", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
 }
 
 export type AccountStatus = "ACTIVE" | "INACTIVE" | "PENDING";
@@ -238,6 +251,26 @@ export async function deactivateProfile(accountId: number): Promise<ParentProfil
     method: "POST",
   });
   return profile;
+}
+
+// site and team are optional: send "" to leave them blank.
+export type NewStaffProfile = {
+  role: StaffRole;
+  firstName: string;
+  lastName: string;
+  email: string;
+  site: string;
+  team: string;
+};
+
+// temporaryPassword is only ever returned here. emailSent is false if the welcome email didn't go out.
+export type CreatedStaffProfile = { profile: StaffProfile; temporaryPassword: string; emailSent: boolean };
+
+export async function createStaffProfile(input: NewStaffProfile): Promise<CreatedStaffProfile> {
+  return request<CreatedStaffProfile>("/profiles/staff", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export type StudentStatus = "ACTIVE" | "INACTIVE";

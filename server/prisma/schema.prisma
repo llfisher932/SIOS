@@ -38,18 +38,20 @@ enum FormResponseStatus {
 }
 
 model Account {
-  id                Int           @id @default(autoincrement())
-  type              AccountType
-  email             String        @unique
-  passwordHash      String
-  status            AccountStatus @default(PENDING)
+  id                 Int           @id @default(autoincrement())
+  type               AccountType
+  email              String        @unique
+  passwordHash       String
+  status             AccountStatus @default(PENDING)
   // Sessions issued before this are rejected.
-  passwordChangedAt DateTime?
+  passwordChangedAt  DateTime?
+  // Set on accounts created with a temporary password; they must choose their own before doing anything else.
+  mustChangePassword Boolean       @default(false)
   // Deactivation is permanent. The real email moves here so it can be used for a new account.
-  deactivatedEmail  String?
-  deactivatedAt     DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  deactivatedEmail   String?
+  deactivatedAt      DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   // Exactly one, matching type.
   parentProfile ParentProfile?
@@ -214,7 +216,7 @@ model FormTemplate {
 model FormTemplateQuestion {
   id                  Int                  @id @default(autoincrement())
   formID              Int
-  formTemplate        FormTemplate         @relation(fields: [formID], references: [id], onDelete:Cascade)
+  formTemplate        FormTemplate         @relation(fields: [formID], references: [id], onDelete: Cascade)
   questionText        String
   questionType        Int
   formTemplateAnswers FormTemplateAnswer[]
@@ -225,7 +227,7 @@ model FormTemplateQuestion {
 model FormTemplateAnswer {
   id                   Int                  @id @default(autoincrement())
   questionID           Int
-  formTemplateQuestion FormTemplateQuestion @relation(fields: [questionID], references: [id], onDelete:Cascade)
+  formTemplateQuestion FormTemplateQuestion @relation(fields: [questionID], references: [id], onDelete: Cascade)
   answerText           String
 
   @@map("form_template_answers")

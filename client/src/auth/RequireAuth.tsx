@@ -11,6 +11,10 @@ const RequireAuth = () => {
   if (!account) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  // A temporary password has to be replaced before anything else.
+  if (account.mustChangePassword && location.pathname !== "/set-password") {
+    return <Navigate to="/set-password" replace />;
+  }
   return <Outlet />;
 };
 

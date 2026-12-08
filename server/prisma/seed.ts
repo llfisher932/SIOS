@@ -32,6 +32,8 @@ type StaffSeed = {
   role: StaffRole;
   site: string | null;
   team: string | null;
+  // Still on the temporary password, to try the first sign-in.
+  mustChangePassword?: boolean;
 };
 
 const staff: StaffSeed[] = [
@@ -41,6 +43,7 @@ const staff: StaffSeed[] = [
   { email: "admin@sios.test", firstName: "Alex", lastName: "Admin", role: "ADMIN", site: "Impact", team: null },
   { email: "admin.zarephath@sios.test", firstName: "Priya", lastName: "Nair", role: "ADMIN", site: "Zarephath", team: null },
   { email: "superadmin@sios.test", firstName: "Sky", lastName: "Superadmin", role: "SUPER_ADMIN", site: null, team: null },
+  { email: "new.hire@sios.test", firstName: "Nora", lastName: "Newhire", role: "STAFF", site: "Impact", team: "Sierra", mustChangePassword: true },
 ];
 
 const accountIds = new Map<string, number>();
@@ -50,11 +53,11 @@ const accountId = (email: string) => {
   return id;
 };
 
-for (const { email, ...profile } of staff) {
+for (const { email, mustChangePassword = false, ...profile } of staff) {
   const account = await prisma.account.upsert({
     where: { email },
-    update: { type: "STAFF", status: "ACTIVE", passwordHash, staffProfile: { upsert: { create: profile, update: profile } } },
-    create: { email, type: "STAFF", status: "ACTIVE", passwordHash, staffProfile: { create: profile } },
+    update: { type: "STAFF", status: "ACTIVE", passwordHash, mustChangePassword, staffProfile: { upsert: { create: profile, update: profile } } },
+    create: { email, type: "STAFF", status: "ACTIVE", passwordHash, mustChangePassword, staffProfile: { create: profile } },
     select: { id: true },
   });
   accountIds.set(email, account.id);
@@ -235,7 +238,7 @@ former ??= await prisma.account.create({
 if (former.status !== "INACTIVE") {
   const superAdminId = accountId("superadmin@sios.test");
   await deactivateAccount(
-    { id: superAdminId, type: "STAFF", email: "superadmin@sios.test", firstName: "Sky", lastName: "Superadmin", role: "SUPER_ADMIN" },
+    { id: superAdminId, type: "STAFF", email: "superadmin@sios.test", firstName: "Sky", lastName: "Superadmin", role: "SUPER_ADMIN", mustChangePassword: false },
     former.id,
   );
 }
@@ -587,6 +590,7 @@ Sign in with any of these (password "password"):
   superadmin@sios.test  Super Admin
   admin@sios.test       Admin
   staff@sios.test       Staff
+  new.hire@sios.test    Staff on a temporary password, asked to set a new one
   parent@sios.test      Parent of Ava and Jordan
   pending@sios.test     Pending approval, can't sign in
   inactive@sios.test    Inactive, can't sign in`);
